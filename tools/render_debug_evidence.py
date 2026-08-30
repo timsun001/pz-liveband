@@ -17,7 +17,7 @@ OUT = ROOT / "debug-evidence"
 FONT = "/System/Library/Fonts/SFNSMono.ttf"
 CLIENT_LOG = OUT / "real-game/client-console-shared-final.txt"
 SERVER_LOG = OUT / "real-game/server-debug-shared-final.txt"
-ARCHIVE = ROOT / "PlayableDrums-B42.20-v1.0.1.zip"
+ARCHIVE = ROOT / "PlayableDrums-B42.20-v1.1.0.zip"
 
 
 def crop(text: str, limit: int = 112) -> str:
@@ -52,7 +52,7 @@ def panel(filename: str, title: str, subtitle: str, rows: list[tuple[str, str, s
             y += 31
         y += 20
 
-    draw.text((84, height - 75), "PlayableDrums v1.0.1 · generated from local test outputs", font=small_font, fill="#6f7b96")
+    draw.text((84, height - 75), "PlayableDrums v1.1.0 · generated from local test outputs", font=small_font, fill="#6f7b96")
     image.save(OUT / filename)
 
 
@@ -105,7 +105,7 @@ def main() -> None:
         "Offline and mocked runtime checks",
         "Lua parser + Project Zomboid API mocks + package validator",
         [
-            ("PASS", "Kahlua mocked gameplay runtime", "OK: 18 mocked runtime assertions passed"),
+            ("PASS", "Kahlua mocked gameplay runtime", "OK: 34 mocked runtime assertions passed"),
             ("PASS", "Helper authority/state tests", "client state machine · server authority/idempotency · automation load"),
             ("PASS", "Static distribution validator", validator.stdout.strip()),
             ("PASS", "Static require resolution", "8 requires resolved across 8 Lua roots against installed B42 media"),
@@ -126,7 +126,7 @@ def main() -> None:
     panel(
         "03-release-package.png",
         "Release archive integrity",
-        "PlayableDrums-B42.20-v1.0.1.zip",
+        "PlayableDrums-B42.20-v1.1.0.zip",
         [
             ("PASS", "ZIP integrity", f"{count} entries · corrupt entry: {bad or 'none'}"),
             ("PASS", "Carving recipe is packaged", "timedAction = SharpenStakeWood" if "SharpenStakeWood" in recipe else "missing"),

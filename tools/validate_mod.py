@@ -52,6 +52,7 @@ def main() -> int:
         MOD / "media/scripts/playable_drums_recipe.txt",
         MOD / "media/scripts/playable_drums_sounds.txt",
         MOD / "media/lua/client/PlayableDrums_Client.lua",
+        MOD / "media/lua/client/ISUI/ISDrumKitUI.lua",
         MOD / "media/lua/shared/TimedActions/ISPlayDrumAction.lua",
         MOD / "media/lua/server/PlayableDrums_Server.lua",
     ]
@@ -69,7 +70,7 @@ def main() -> int:
             fail(f"missing compatibility directory: {path}")
 
     info = (MOD / "mod.info").read_text(encoding="utf-8")
-    for field in ("id=PlayableDrums", "modversion=1.0.1", "versionMin=42.20.0"):
+    for field in ("id=PlayableDrums", "modversion=1.1.0", "versionMin=42.20.0"):
         if field not in info:
             fail(f"mod.info is missing {field!r}")
 
@@ -95,6 +96,33 @@ def main() -> int:
 
     for path in (MOD / "media/lua").rglob("*.lua"):
         check_balanced_lua(path)
+
+    client = (MOD / "media/lua/client/PlayableDrums_Client.lua").read_text(encoding="utf-8")
+    for token in (
+        'Events.OnGameStart.Add(PlayableDrums.onGameStart)',
+        'Events.OnContextKey.Add(PlayableDrums.onContextKey)',
+        'Events.OnPlayerUpdate.Add(PlayableDrums.onPlayerUpdate)',
+        'ISDrumKitUI.open(player, kit)',
+    ):
+        if token not in client:
+            fail(f"E-key drum-kit interaction is missing {token!r}")
+    if "Events.OnFillWorldObjectContextMenu" in client:
+        fail("obsolete right-click drum interaction is still registered")
+
+    action = (MOD / "media/lua/shared/TimedActions/ISPlayDrumAction.lua").read_text(encoding="utf-8")
+    for token in ('setActionAnim("SmithingHammer")', 'setOverrideHandModelsString("Drumstick", "Drumstick"'):
+        if token not in action:
+            fail(f"visible drum animation is missing {token!r}")
+    for token in ('manualVisual = {', 'duration = 12', 'beats = {}'):
+        if token not in action:
+            fail(f"responsive manual-hit animation is missing {token!r}")
+    if 'PlayableDrums.playBeat(player, drum:getSquare(), drumKind)' not in client:
+        fail("manual notes are not emitted immediately")
+
+    ui = (MOD / "media/lua/client/ISUI/ISDrumKitUI.lua").read_text(encoding="utf-8")
+    for token in ('"AUTO_TOGGLE"', 'MANUAL_KEYS', 'Keyboard.KEY_1', 'Keyboard.KEY_4'):
+        if token not in ui:
+            fail(f"drum-kit UI is missing {token!r}")
 
     sound_dir = MOD / "media/sound/PlayableDrums"
     for name in ("kick.wav", "tom.wav", "snare.wav", "hat.wav"):

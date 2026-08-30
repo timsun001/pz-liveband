@@ -7,7 +7,9 @@ local STATE_WAITING_FOR_READY = "waiting-for-ready"
 local STATE_WAITING_FOR_UNEQUIP = "waiting-for-unequip"
 local STATE_VERIFYING_UNEQUIPPED = "verifying-unequipped"
 local STATE_WAITING_FOR_REEQUIP = "waiting-for-reequip"
-local STATE_WAITING_FOR_BEAT = "waiting-for-beat"
+local STATE_WAITING_FOR_MANUAL_BEATS = "waiting-for-manual-beats"
+local STATE_WAITING_FOR_RAPID_REPEAT = "waiting-for-rapid-repeat"
+local STATE_WAITING_FOR_AUTO_LOOP = "waiting-for-auto-loop"
 local STATE_WAITING_FOR_RECONNECT_STABILITY = "waiting-for-reconnect-stability"
 local STATE_DONE = "done"
 local STATE_FAILED = "failed"
@@ -20,7 +22,15 @@ PlayableDrumsTestAutomation.state = STATE_WAITING_FOR_READY
 PlayableDrumsTestAutomation.ticks = 0
 PlayableDrumsTestAutomation.deadline = 0
 PlayableDrumsTestAutomation.stableUntil = 0
-PlayableDrumsTestAutomation.beatVerified = false
+PlayableDrumsTestAutomation.beatCount = 0
+PlayableDrumsTestAutomation.soundsSeen = {}
+PlayableDrumsTestAutomation.manualAnimationSeen = false
+PlayableDrumsTestAutomation.manualStartedAt = 0
+PlayableDrumsTestAutomation.manualRepeatBaseline = 0
+PlayableDrumsTestAutomation.manualRepeatSecondAt = 0
+PlayableDrumsTestAutomation.manualRepeatSecondSent = false
+PlayableDrumsTestAutomation.autoAnimationSeen = false
+PlayableDrumsTestAutomation.firstAutoAction = nil
 
 local function trim(value)
     return value and value:match("^%s*(.-)%s*$") or ""
@@ -95,40 +105,6 @@ local function pass(message)
     print("[PlayableDrumsTest][REAL][PASS] " .. tostring(message))
 end
 
-local function findNearbyDrum(player)
-    local origin = player:getCurrentSquare()
-    if not origin then
-        return nil, nil
-    end
-
-    for radius = 0, 4 do
-        for dx = -radius, radius do
-            for dy = -radius, radius do
-                if math.abs(dx) == radius or math.abs(dy) == radius then
-                    local square = getCell():getGridSquare(
-                        origin:getX() + dx,
-                        origin:getY() + dy,
-                        origin:getZ()
-                    )
-                    if square then
-                        local objects = square:getObjects()
-                        for index = 0, objects:size() - 1 do
-                            local object = objects:get(index)
-                            local sprite = object and object:getSprite()
-                            local spriteName = sprite and sprite:getName()
-                            local drumKind = spriteName and PlayableDrums.DrumSprites[spriteName]
-                            if drumKind then
-                                return object, drumKind
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end
-    return nil, nil
-end
-
 local function beginReconnect()
     pass("First session completed; requesting a clean quit-to-menu for reconnect verification.")
     writePhase("2")
@@ -137,8 +113,13 @@ end
 
 function PlayableDrumsTestAutomation.onServerCommand(module, command, args)
     if module == "PlayableDrumsTest" and command == "beatVerified" then
-        PlayableDrumsTestAutomation.beatVerified = true
-        pass("Server accepted a beat with a replicated held drumstick and a real drum object.")
+        PlayableDrumsTestAutomation.beatCount = math.max(
+            PlayableDrumsTestAutomation.beatCount,
+            tonumber(args and args.count) or 0
+        )
+        if args and args.sound then
+            PlayableDrumsTestAutomation.soundsSeen[args.sound] = true
+        end
     end
 end
 
@@ -231,21 +212,41 @@ function PlayableDrumsTestAutomation.onPlayerUpdate(player)
     if state == STATE_WAITING_FOR_REEQUIP then
         local held = heldDrumstick(player)
         if held then
+            if player:hasTimedActions() then
+                return
+            end
             if player:getInventory():getItemWithID(held:getID()) ~= held then
                 fail("Manual re-equip selected a stale or ghost item reference.")
                 return
             end
             pass("Manual vanilla re-equip completed with the replicated inventory object.")
-            local drum, drumKind = findNearbyDrum(player)
-            if not drum then
-                fail("No replicated test drum was found within four tiles.")
+            local kit = PlayableDrums.findNearbyDrumKit(player, 4)
+            if not kit then
+                fail("No replicated test drum kit was found within four tiles.")
                 return
             end
-            PlayableDrumsTestAutomation.beatVerified = false
-            PlayableDrums.onPlay(player, drum, drumKind, "single")
-            PlayableDrumsTestAutomation.state = STATE_WAITING_FOR_BEAT
-            PlayableDrumsTestAutomation.deadline = ticks + 1200
-            print("[PlayableDrumsTest][REAL] Real drum interaction queued for " .. tostring(drumKind) .. ".")
+
+            PlayableDrums.sawContextKey = false
+            PlayableDrums.onContextKey(player, 0)
+            local ui = PlayableDrums.activeUI
+            if not ui or ui.kit ~= kit and not PlayableDrums.isKitValid(player, ui.kit) then
+                fail("The E-key interaction did not open a valid drum-kit UI.")
+                return
+            end
+
+            pass("E-key interaction opened the drum-kit interface from a nearby drum component.")
+            ui:setMode("manual")
+            PlayableDrumsTestAutomation.beatCount = 0
+            PlayableDrumsTestAutomation.soundsSeen = {}
+            PlayableDrumsTestAutomation.manualAnimationSeen = false
+            PlayableDrumsTestAutomation.manualStartedAt = ticks
+            ui:onKeyPress(Keyboard.KEY_1)
+            ui:onKeyPress(Keyboard.KEY_2)
+            ui:onKeyPress(Keyboard.KEY_3)
+            ui:onKeyPress(Keyboard.KEY_4)
+            PlayableDrumsTestAutomation.state = STATE_WAITING_FOR_MANUAL_BEATS
+            PlayableDrumsTestAutomation.deadline = ticks + 1800
+            print("[PlayableDrumsTest][REAL] Manual keys 1-4 triggered immediate kick, snare, tom, and hi-hat hits.")
             return
         end
         if ticks >= PlayableDrumsTestAutomation.deadline then
@@ -254,14 +255,109 @@ function PlayableDrumsTestAutomation.onPlayerUpdate(player)
         return
     end
 
-    if state == STATE_WAITING_FOR_BEAT then
-        if PlayableDrumsTestAutomation.beatVerified then
+    if state == STATE_WAITING_FOR_MANUAL_BEATS then
+        if player:getVariableString("PerformingAction") == "SmithingHammer" then
+            PlayableDrumsTestAutomation.manualAnimationSeen = true
+        end
+
+        local sounds = PlayableDrumsTestAutomation.soundsSeen
+        local allManualSounds = sounds.PlayableDrums_Kick
+            and sounds.PlayableDrums_Snare
+            and sounds.PlayableDrums_Tom
+            and sounds.PlayableDrums_Hat
+        if allManualSounds and PlayableDrumsTestAutomation.manualAnimationSeen
+                and not player:hasTimedActions() then
+            local responseTicks = ticks - PlayableDrumsTestAutomation.manualStartedAt
+            if responseTicks > 90 then
+                fail("Rapid manual notes took " .. tostring(responseTicks)
+                    .. " ticks to finish; expected no more than 90.")
+                return
+            end
+            pass("Manual mode mapped keys 1-4 to all four server-verified drum sounds in "
+                .. tostring(responseTicks) .. " ticks.")
+            pass("Manual performance exposed the SmithingHammer striking animation in real gameplay.")
+
+            local ui = PlayableDrums.activeUI
+            if not ui then
+                fail("Drum-kit UI closed before automatic-mode verification.")
+                return
+            end
+            PlayableDrumsTestAutomation.manualRepeatBaseline = PlayableDrumsTestAutomation.beatCount
+            PlayableDrumsTestAutomation.manualRepeatSecondAt = ticks + 6
+            PlayableDrumsTestAutomation.manualRepeatSecondSent = false
+            ui:onKeyPress(Keyboard.KEY_1)
+            PlayableDrumsTestAutomation.state = STATE_WAITING_FOR_RAPID_REPEAT
+            PlayableDrumsTestAutomation.deadline = ticks + 90
+            print("[PlayableDrumsTest][REAL] Rapid repeat test started: two kick inputs six ticks apart.")
+            return
+        end
+        if ticks >= PlayableDrumsTestAutomation.deadline then
+            fail("Manual mode did not produce all four server-verified sounds and a visible animation.")
+        end
+        return
+    end
+
+    if state == STATE_WAITING_FOR_RAPID_REPEAT then
+        local ui = PlayableDrums.activeUI
+        if not ui then
+            fail("Drum-kit UI closed during the rapid manual repeat test.")
+            return
+        end
+        if not PlayableDrumsTestAutomation.manualRepeatSecondSent
+                and ticks >= PlayableDrumsTestAutomation.manualRepeatSecondAt then
+            PlayableDrumsTestAutomation.manualRepeatSecondSent = true
+            ui:onKeyPress(Keyboard.KEY_1)
+        end
+        if PlayableDrumsTestAutomation.manualRepeatSecondSent
+                and PlayableDrumsTestAutomation.beatCount
+                    >= PlayableDrumsTestAutomation.manualRepeatBaseline + 2
+                and not player:hasTimedActions() then
+            pass("Two same-key manual notes six ticks apart were both server-verified without animation-queue delay.")
+            ui:setMode("auto")
+            ui.loopSelector:selectData("basic")
+            ui:onButton({ internal = "AUTO_TOGGLE" })
+            PlayableDrumsTestAutomation.firstAutoAction = nil
+            PlayableDrumsTestAutomation.autoAnimationSeen = false
+            PlayableDrumsTestAutomation.autoStartBeatCount = PlayableDrumsTestAutomation.beatCount
+            PlayableDrumsTestAutomation.state = STATE_WAITING_FOR_AUTO_LOOP
+            PlayableDrumsTestAutomation.deadline = ticks + 3600
+            print("[PlayableDrumsTest][REAL] Automatic basic loop started through the drum-kit interface.")
+            return
+        end
+        if ticks >= PlayableDrumsTestAutomation.deadline then
+            fail("Two same-key manual notes six ticks apart were not both server-verified.")
+        end
+        return
+    end
+
+    if state == STATE_WAITING_FOR_AUTO_LOOP then
+        if player:getVariableString("PerformingAction") == "SmithingHammer" then
+            PlayableDrumsTestAutomation.autoAnimationSeen = true
+        end
+
+        local session = PlayableDrums.autoSession
+        local currentAction = session and session.currentAction
+        if currentAction and not PlayableDrumsTestAutomation.firstAutoAction then
+            PlayableDrumsTestAutomation.firstAutoAction = currentAction
+        elseif currentAction
+                and currentAction ~= PlayableDrumsTestAutomation.firstAutoAction
+                and PlayableDrumsTestAutomation.autoAnimationSeen
+                and PlayableDrumsTestAutomation.beatCount > PlayableDrumsTestAutomation.autoStartBeatCount then
+            pass("Automatic mode completed one loop and queued the next without user input.")
+            pass("Automatic loop beats were accepted by the dedicated server with the striking animation active.")
+            local ui = PlayableDrums.activeUI
+            if ui then
+                ui:onButton({ internal = "AUTO_TOGGLE" })
+                ui:close()
+            else
+                PlayableDrums.stopAuto(player)
+            end
             beginReconnect()
             PlayableDrumsTestAutomation.state = STATE_DONE
             return
         end
         if ticks >= PlayableDrumsTestAutomation.deadline then
-            fail("The queued drum interaction produced no server-verified beat.")
+            fail("Automatic mode did not repeat a server-verified animated loop before the timeout.")
         end
         return
     end
@@ -278,6 +374,24 @@ function PlayableDrumsTestAutomation.onPlayerUpdate(player)
         end
         if ticks >= PlayableDrumsTestAutomation.stableUntil then
             pass("Reconnect remained stable for 360 ticks; full real-game equipment cycle passed.")
+            local kit = PlayableDrums.findNearbyDrumKit(player, 4)
+            if kit then
+                PlayableDrums.sawContextKey = false
+                PlayableDrums.onContextKey(player, 0)
+                local ui = PlayableDrums.activeUI
+                if ui then
+                    if SurvivalGuide and SurvivalGuide.instance then
+                        SurvivalGuide.instance:setVisible(false)
+                    end
+                    ui:setX(getPlayerScreenLeft(player:getPlayerNum())
+                        + getPlayerScreenWidth(player:getPlayerNum()) - ui.width - 40)
+                    ui:setY(getPlayerScreenTop(player:getPlayerNum()) + 60)
+                    ui:setMode("auto")
+                    ui.loopSelector:setSelectedData("rock")
+                    PlayableDrums.startAuto(player, ui.kit, "rock")
+                    print("[PlayableDrumsTest][REAL] Evidence hold: drum-kit UI is open with an animated rock loop running.")
+                end
+            end
             writePhase("done")
             PlayableDrumsTestAutomation.state = STATE_DONE
         end

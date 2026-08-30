@@ -1,7 +1,10 @@
 -- Offline behavioral tests for the PZ-facing Lua code.
 -- Run with a standard Lua interpreter from the repository root.
 
+local assertionCount = 0
+
 local function assertEqual(actual, expected, label)
+    assertionCount = assertionCount + 1
     if actual ~= expected then
         error(string.format("%s: expected %s, got %s", label, tostring(expected), tostring(actual)))
     end
@@ -29,6 +32,10 @@ Events = {
     OnFillWorldObjectContextMenu = event(),
     OnServerCommand = event(),
     OnClientCommand = event(),
+    OnKeyStartPressed = event(),
+    OnContextKey = event(),
+    OnPlayerUpdate = event(),
+    OnGameStart = event(),
 }
 
 local moduleLoaders = {}
@@ -39,9 +46,7 @@ function require(name)
 end
 
 moduleLoaders["TimedActions/ISBaseTimedAction"] = function() return true end
-moduleLoaders["ISUI/ISWorldObjectContextMenu"] = function() return true end
-moduleLoaders["TimedActions/WalkToTimedAction"] = function() return true end
-moduleLoaders["Util/AdjacentFreeTileFinder"] = function() return true end
+moduleLoaders["ISUI/ISDrumKitUI"] = function() return true end
 
 ISBaseTimedAction = {}
 function ISBaseTimedAction:derive(name)
@@ -56,6 +61,10 @@ end
 function ISBaseTimedAction:stop() self.stopped = true end
 function ISBaseTimedAction:perform() self.performed = true end
 function ISBaseTimedAction:setActionAnim(name) self.animation = name end
+function ISBaseTimedAction:setOverrideHandModelsString(primary, secondary)
+    self.primaryModel = primary
+    self.secondaryModel = secondary
+end
 
 local function javaList(values)
     return {
@@ -96,6 +105,10 @@ local function player(primary, secondary)
         getPrimaryHandItem = function(self) return self.primary end,
         getSecondaryHandItem = function(self) return self.secondary end,
         getCurrentSquare = function() return currentSquare end,
+        getPlayerNum = function() return 0 end,
+        isDead = function() return false end,
+        getVehicle = function() return nil end,
+        hasTimedActions = function(self) return self.timedActions or false end,
         faceThisObject = function() end,
         shouldBeTurning = function() return false end,
         SetVariable = function() end,
@@ -105,35 +118,35 @@ local function player(primary, secondary)
     }
 end
 
-local function contextMenu()
-    local context = { options = {} }
-    function context:addOption(label, target, callback, ...)
-        local option = { label = label, target = target, callback = callback, args = { ... } }
-        table.insert(self.options, option)
-        return option
-    end
-    function context:addSubMenu(option, submenu)
-        option.submenu = submenu
-    end
-    return context
-end
-
-ISContextMenu = { getNew = function() return contextMenu() end }
-ISWalkToTimedAction = { new = function(_, character, target) return { kind = "walk", character = character, target = target } end }
 ISTimedActionQueue = {
     queued = {},
-    add = function(action) table.insert(ISTimedActionQueue.queued, action) end,
-}
-
-local adjacentResult = false
-AdjacentFreeTileFinder = {
-    isTileOrAdjacent = function() return adjacentResult end,
-    Find = function() return square(9, 10, 0, {}) end,
+    add = function(action)
+        table.insert(ISTimedActionQueue.queued, action)
+        action.inQueue = true
+    end,
+    hasAction = function(action) return action and action.inQueue or false end,
+    clear = function()
+        for _, action in ipairs(ISTimedActionQueue.queued) do
+            action.inQueue = false
+        end
+        ISTimedActionQueue.queued = {}
+    end,
 }
 
 local localPlayer = nil
 function getSpecificPlayer() return localPlayer end
 function getText(key) return key end
+function getCore()
+    return { isKey = function(_, name, key) return name == "Interact" and key == 18 end }
+end
+
+local openedUI = nil
+ISDrumKitUI = {
+    open = function(targetPlayer, kit)
+        openedUI = { player = targetPlayer, kit = kit, close = function() end }
+        return openedUI
+    end,
+}
 
 local emitterPlays = {}
 local emitter = { playSoundImpl = function(_, soundName, targetSquare)
@@ -163,32 +176,62 @@ dofile("PlayableDrums/common/media/lua/shared/TimedActions/ISPlayDrumAction.lua"
 moduleLoaders["TimedActions/ISPlayDrumAction"] = function() return ISPlayDrumAction end
 dofile("PlayableDrums/common/media/lua/client/PlayableDrums_Client.lua")
 
+assertEqual(#Events.OnGameStart.handlers, 1, "gameplay input registration is deferred until OnGameStart")
+Events.OnGameStart.handlers[1]()
+assertEqual(#Events.OnKeyStartPressed.handlers, 1, "Interact key-start handler registered after game load")
+assertEqual(#Events.OnContextKey.handlers, 1, "context-key handler registered after game load")
+
 local targetSquare = square(10, 10, 0, {})
 local snare = drumObject("recreational_01_69", targetSquare)
 targetSquare = square(10, 10, 0, { snare })
 snare = drumObject("recreational_01_69", targetSquare)
 
 localPlayer = player(nil, nil)
-local menu = contextMenu()
-PlayableDrums.onFillWorldObjectContextMenu(0, menu, { snare }, false)
-assertEqual(#menu.options, 1, "no-stick menu option count")
-assertEqual(menu.options[1].notAvailable, true, "no-stick menu is disabled")
+cells["10:10:0"] = targetSquare
+PlayableDrums.sawContextKey = false
+PlayableDrums.onContextKey(localPlayer, 0)
+assertEqual(openedUI, nil, "E interaction requires a held drumstick")
+assertEqual(localPlayer.said, "ContextMenu_PlayableDrums_NeedStick", "missing-stick feedback")
 
 localPlayer = player(item("Base.Drumstick"), nil)
-menu = contextMenu()
-PlayableDrums.onFillWorldObjectContextMenu(0, menu, { snare }, false)
-assertEqual(#menu.options, 1, "held-stick root option count")
-assertEqual(menu.options[1].label, "ContextMenu_PlayableDrums_PlaySnare", "snare label")
-assertEqual(#menu.options[1].submenu.options, 4, "pattern submenu count")
+PlayableDrums.sawContextKey = false
+PlayableDrums.onContextKey(localPlayer, 0)
+assertEqual(openedUI.player, localPlayer, "E opens drum-kit UI")
+assertEqual(openedUI.kit.anchorKind, "snare", "nearby drum becomes kit anchor")
+assertEqual(#Events.OnFillWorldObjectContextMenu.handlers, 0, "right-click drum menu is removed")
 
 ISTimedActionQueue.queued = {}
-adjacentResult = false
-PlayableDrums.onPlay(localPlayer, snare, "snare", "basic")
-assertEqual(#ISTimedActionQueue.queued, 2, "walk plus play queue")
-assertEqual(ISTimedActionQueue.queued[1].kind, "walk", "walk is queued first")
-assertEqual(ISTimedActionQueue.queued[2].patternName, "basic", "selected pattern is queued")
+clientMode = true
+local manualAction = PlayableDrums.playManualHit(localPlayer, openedUI.kit, "kick")
+assertEqual(#ISTimedActionQueue.queued, 1, "first manual key queues one visual strike")
+assertEqual(manualAction.patternName, "manualVisual", "manual hit uses short silent animation")
+assertEqual(manualAction.maxTime, 12, "manual visual action has a short duration")
+assertEqual(manualAction.drumKind, "kick", "manual key selects its drum component")
+assertEqual(emitterPlays[#emitterPlays].sound, "PlayableDrums_Kick", "manual note sounds immediately")
+assertEqual(#clientCommands, 1, "manual note is sent to the server immediately")
+
+localPlayer.timedActions = true
+PlayableDrums.playManualHit(localPlayer, openedUI.kit, "snare")
+assertEqual(#ISTimedActionQueue.queued, 1, "busy animation does not queue another visual action")
+assertEqual(emitterPlays[#emitterPlays].sound, "PlayableDrums_Snare", "busy animation does not delay the next note")
+assertEqual(#clientCommands, 2, "rapid manual note still reaches the server")
+localPlayer.timedActions = false
+clientMode = false
+clientCommands = {}
+
+ISTimedActionQueue.clear()
+PlayableDrums.startAuto(localPlayer, openedUI.kit, "rock")
+PlayableDrums.onPlayerUpdate(localPlayer)
+assertEqual(#ISTimedActionQueue.queued, 1, "automatic mode queues its first loop")
+assertEqual(ISTimedActionQueue.queued[1].patternName, "rock", "automatic mode selects requested loop")
+ISTimedActionQueue.queued[1].inQueue = false
+PlayableDrums.onPlayerUpdate(localPlayer)
+assertEqual(#ISTimedActionQueue.queued, 2, "automatic mode repeats after a loop completes")
+PlayableDrums.stopAuto(localPlayer)
+assertEqual(#ISTimedActionQueue.queued, 0, "stopping automatic mode clears its current action")
 
 clientMode = false
+worldSounds = {}
 PlayableDrums.playBeat(localPlayer, targetSquare, "kick")
 assertEqual(emitterPlays[#emitterPlays].sound, "PlayableDrums_Kick", "local kick sound")
 assertEqual(#worldSounds, 1, "single-player zombie sound")
@@ -202,6 +245,10 @@ local played = {}
 local oldPlayBeat = PlayableDrums.playBeat
 PlayableDrums.playBeat = function(_, _, kind) table.insert(played, kind) end
 local action = ISPlayDrumAction:new(localPlayer, snare, "snare", "basic")
+action:start()
+assertEqual(action.animation, "SmithingHammer", "drum action uses visible striking animation")
+assertEqual(action.primaryModel, "Drumstick", "animation displays primary drumstick")
+assertEqual(action.secondaryModel, "Drumstick", "animation displays secondary drumstick")
 action.getJobDelta = function() return 0.30 end
 action:update()
 assertEqual(#played, 5, "basic pattern scheduled beats through 30 percent")
@@ -251,4 +298,4 @@ PlayableDrumsServer.onClientCommand("PlayableDrums", "playBeat", sourcePlayer, {
 })
 assertEqual(#worldSounds, 1, "server rejects sound without a real drum")
 
-print("OK: 18 mocked runtime assertions passed")
+print(string.format("OK: %d mocked runtime assertions passed", assertionCount))

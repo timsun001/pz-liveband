@@ -3,11 +3,9 @@ require "TimedActions/ISBaseTimedAction"
 ISPlayDrumAction = ISBaseTimedAction:derive("ISPlayDrumAction")
 
 local PATTERNS = {
-    single = {
-        duration = 24,
-        beats = {
-            { at = 0.08, sound = "target" },
-        },
+    manualVisual = {
+        duration = 12,
+        beats = {},
     },
     basic = {
         duration = 190,
@@ -116,9 +114,11 @@ function ISPlayDrumAction:update()
 end
 
 function ISPlayDrumAction:start()
-    self:setActionAnim("Loot")
-    self.character:SetVariable("LootPosition", "Mid")
-    self.character:reportEvent("EventLootItem")
+    -- B42 ships a clean hammering loop without a baked-in impact sound.
+    -- It gives both automatic patterns and manual hits a visible striking
+    -- motion while our own beat scheduler remains authoritative for audio.
+    self:setActionAnim("SmithingHammer")
+    self:setOverrideHandModelsString("Drumstick", "Drumstick", true)
 end
 
 function ISPlayDrumAction:stop()
@@ -135,7 +135,7 @@ end
 
 function ISPlayDrumAction:new(character, drum, drumKind, patternName)
     local o = ISBaseTimedAction.new(self, character)
-    local pattern = PATTERNS[patternName] or PATTERNS.single
+    local pattern = PATTERNS[patternName] or PATTERNS.manualVisual
 
     o.drum = drum
     o.drumKind = drumKind

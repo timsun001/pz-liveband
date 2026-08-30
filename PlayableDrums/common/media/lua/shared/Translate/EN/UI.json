@@ -1,0 +1,11 @@
+{
+  "UI_PlayableDrums_Title": "Drum Kit",
+  "UI_PlayableDrums_AutomaticMode": "Automatic",
+  "UI_PlayableDrums_ManualMode": "Manual",
+  "UI_PlayableDrums_StartLoop": "Start Loop",
+  "UI_PlayableDrums_StopLoop": "Stop Loop",
+  "UI_PlayableDrums_Close": "Close",
+  "UI_PlayableDrums_AutomaticHelp": "Choose a rhythm and start; it repeats until stopped or the panel is closed.",
+  "UI_PlayableDrums_ManualHelp": "Press the number keys to strike individual drum-kit components.",
+  "UI_PlayableDrums_ManualKeys": "1 Kick    2 Snare    3 Tom    4 Hi-Hat"
+}
