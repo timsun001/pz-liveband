@@ -1,0 +1,12 @@
+{
+  "ContextMenu_PlayableDrums_PlayKick": "演奏底鼓",
+  "ContextMenu_PlayableDrums_PlayTom": "演奏通鼓",
+  "ContextMenu_PlayableDrums_PlaySnare": "演奏军鼓",
+  "ContextMenu_PlayableDrums_NeedStick": "需要手持鼓锤才能演奏",
+  "ContextMenu_PlayableDrums_SingleHit": "敲一下",
+  "ContextMenu_PlayableDrums_BasicBeat": "基础节奏",
+  "ContextMenu_PlayableDrums_RockBeat": "摇滚节奏",
+  "ContextMenu_PlayableDrums_Fill": "鼓过门",
+  "ContextMenu_PlayableDrums_NoPath": "我够不到这面鼓。"
+}
+

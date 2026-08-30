@@ -1,0 +1,7 @@
+name=Playable Drums - Test Environment
+id=PlayableDrumsTest
+author=Playable Drums contributors
+modversion=1.0.0
+description=Development-only helper: gives test materials and drumsticks, spawns drums beside the player, and enables god/ghost mode.
+require=PlayableDrums
+versionMin=42.20.0

@@ -1,0 +1,25 @@
+module PlayableDrums
+{
+    craftRecipe CarveDrumsticks
+    {
+        timedAction = SharpenStakeWood,
+        Time = 120,
+        Tags = InHandCraft;Survivalist,
+        category = Carving,
+        SkillRequired = Carving:1,
+        xpAward = Carving:8,
+        needToBeLearn = false,
+        AllowBatchCraft = true,
+
+        inputs
+        {
+            item 1 [Base.TreeBranch2] flags[Prop2],
+            item 1 tags[SharpKnife] mode:keep flags[MayDegradeLight;Prop1],
+        }
+
+        outputs
+        {
+            item 2 Base.Drumstick,
+        }
+    }
+}

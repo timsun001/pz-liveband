@@ -1,0 +1,59 @@
+module PlayableDrums
+{
+    sound PlayableDrums_Kick
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableDrums/kick.ogg,
+            distanceMax = 300,
+            reverbFactor = 0.10,
+            volume = 0.90,
+        }
+    }
+
+    sound PlayableDrums_Tom
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableDrums/tom.ogg,
+            distanceMax = 300,
+            reverbFactor = 0.12,
+            volume = 0.85,
+        }
+    }
+
+    sound PlayableDrums_Snare
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableDrums/snare.ogg,
+            distanceMax = 300,
+            reverbFactor = 0.08,
+            volume = 0.82,
+        }
+    }
+
+    sound PlayableDrums_Hat
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableDrums/hat.ogg,
+            distanceMax = 260,
+            reverbFactor = 0.05,
+            volume = 0.62,
+        }
+    }
+}
+

@@ -1,0 +1,12 @@
+{
+  "ContextMenu_PlayableDrums_PlayKick": "Play Kick Drum",
+  "ContextMenu_PlayableDrums_PlayTom": "Play Tom Drum",
+  "ContextMenu_PlayableDrums_PlaySnare": "Play Snare Drum",
+  "ContextMenu_PlayableDrums_NeedStick": "Hold a Drumstick to Play",
+  "ContextMenu_PlayableDrums_SingleHit": "Single Hit",
+  "ContextMenu_PlayableDrums_BasicBeat": "Basic Beat",
+  "ContextMenu_PlayableDrums_RockBeat": "Rock Beat",
+  "ContextMenu_PlayableDrums_Fill": "Drum Fill",
+  "ContextMenu_PlayableDrums_NoPath": "I can't reach the drum."
+}
+

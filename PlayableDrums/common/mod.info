@@ -1,0 +1,6 @@
+name=Playable Drums
+id=PlayableDrums
+author=Playable Drums contributors
+modversion=1.0.1
+description=Carve vanilla drumsticks from wood, then use them to play kick, tom, and snare drums.
+versionMin=42.20.0
