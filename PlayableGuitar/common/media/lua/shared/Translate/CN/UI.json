@@ -1,5 +1,6 @@
 {
-  "UI_PlayableGuitar_Title": "可演奏吉他",
+  "UI_PlayableGuitar_Title": "乐器演奏",
+  "UI_PlayableGuitar_Piano": "钢琴",
   "UI_PlayableGuitar_ChordMode": "功能和弦",
   "UI_PlayableGuitar_NoteMode": "单音",
   "UI_PlayableGuitar_ChordHelp": "选择大调，再按功能演奏该调的七个自然和弦。",
@@ -7,5 +8,8 @@
   "UI_PlayableGuitar_KeyboardHelp": "键盘：1-7 演奏和弦；1-0、-、= 演奏单音；E 或 Esc 关闭。",
   "UI_PlayableGuitar_Octave3": "第 3 八度",
   "UI_PlayableGuitar_Octave4": "第 4 八度",
+  "UI_PlayableGuitar_Octave2": "第 2 八度",
+  "UI_PlayableGuitar_Octave5": "第 5 八度",
+  "UI_PlayableGuitar_Octave6": "第 6 八度",
   "UI_PlayableGuitar_Close": "关闭"
 }

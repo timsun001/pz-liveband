@@ -9,10 +9,11 @@ local function event()
     function value.Add(handler) table.insert(value.handlers, handler) end
     return value
 end
-Events = { OnClientCommand = event() }
+Events = { OnClientCommand = event(), OnServerStarted = event() }
 function require() return true end
 
 dofile("PlayableGuitar/common/media/lua/shared/PlayableGuitar_Theory.lua")
+dofile("PlayableGuitar/common/media/lua/shared/PlayableGuitar_Instruments.lua")
 
 local inventory = { items = {} }
 function inventory:getItemCount(fullType)
@@ -39,6 +40,11 @@ function sendServerCommand(player, module, command, args)
 end
 
 local guitar = { getFullType = function() return "Base.GuitarAcoustic" end }
+local currentSquare = {
+    getX = function() return 100 end,
+    getY = function() return 200 end,
+    getZ = function() return 0 end,
+}
 local player = {
     getInventory = function() return inventory end,
     setGodMod = function(self, value) self.god = value end,
@@ -50,6 +56,7 @@ local player = {
     getX = function() return 100 end,
     getY = function() return 200 end,
     getZ = function() return 0 end,
+    getCurrentSquare = function() return currentSquare end,
 }
 
 dofile("dev/PlayableGuitarTest/common/media/lua/server/PlayableGuitar_TestServer.lua")
@@ -58,26 +65,27 @@ PlayableGuitarTestServer.onClientCommand("Other", "requestSetup", player, {})
 assertEqual(#inventory.items, 0, "unrelated setup ignored")
 PlayableGuitarTestServer.onClientCommand("PlayableGuitarTest", "requestSetup", player, {})
 assertEqual(inventory:getItemCount("Base.GuitarAcoustic"), 1, "one authoritative guitar granted")
-assertEqual(#replicated, 1, "guitar replicated")
+assertEqual(#inventory.items, 12, "all authoritative instruments granted")
+assertEqual(#replicated, 12, "all instruments replicated")
 assertEqual(player.god, true, "god mode enabled")
 assertEqual(player.ghost, true, "ghost mode enabled")
 assertEqual(serverCommands[1].module, "PlayableGuitarTest", "setup acknowledged")
 
 PlayableGuitarTestServer.onClientCommand("PlayableGuitarTest", "requestSetup", player, {})
-assertEqual(#inventory.items, 1, "repeated setup is idempotent")
-assertEqual(#replicated, 1, "no duplicate guitar transmitted")
+assertEqual(#inventory.items, 12, "repeated setup is idempotent")
+assertEqual(#replicated, 12, "no duplicate instruments transmitted")
 
 PlayableGuitarTestServer.onClientCommand("PlayableGuitar", "playPerformance", player, {
-    performance = "c:0:1", x = 100, y = 200, z = 0,
+    performance = "c:0:1", instrument = "acoustic_guitar", x = 100, y = 200, z = 0,
 })
 assertEqual(serverCommands[3].command, "performanceVerified", "valid chord independently verified")
 assertEqual(serverCommands[3].args.count, 1, "first performance count")
 PlayableGuitarTestServer.onClientCommand("PlayableGuitar", "playPerformance", player, {
-    performance = "n:23", x = 100, y = 200, z = 0,
+    performance = "n:23", instrument = "acoustic_guitar", x = 100, y = 200, z = 0,
 })
 assertEqual(serverCommands[4].args.count, 2, "valid note independently verified")
 PlayableGuitarTestServer.onClientCommand("PlayableGuitar", "playPerformance", player, {
-    performance = "n:24", x = 100, y = 200, z = 0,
+    performance = "n:24", instrument = "acoustic_guitar", x = 100, y = 200, z = 0,
 })
 assertEqual(#serverCommands, 4, "invalid note rejected by test oracle")
 

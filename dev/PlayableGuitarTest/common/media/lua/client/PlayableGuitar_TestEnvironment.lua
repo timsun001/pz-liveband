@@ -1,4 +1,5 @@
 require "ISUI/ISInventoryPaneContextMenu"
+require "PlayableGuitar_Instruments"
 
 PlayableGuitarTestClient = PlayableGuitarTestClient or {}
 
@@ -13,15 +14,15 @@ PlayableGuitarTestClient.equipRetryAt = 0
 PlayableGuitarTestClient.setupRetryAt = 0
 PlayableGuitarTestClient.updateCount = 0
 
-local function isGuitar(item)
-    return item and item:getFullType() == "Base.GuitarAcoustic"
+local function isInstrument(item)
+    return item and PlayableGuitarInstruments.getByFullType(item:getFullType()) ~= nil
 end
 
-local function heldGuitar(player)
+local function heldInstrument(player)
     local primary = player:getPrimaryHandItem()
-    if isGuitar(primary) then return primary end
+    if isInstrument(primary) then return primary end
     local secondary = player:getSecondaryHandItem()
-    if isGuitar(secondary) then return secondary end
+    if isInstrument(secondary) then return secondary end
     return nil
 end
 
@@ -70,9 +71,9 @@ function PlayableGuitarTestClient.onPlayerUpdate(player)
         return
     end
 
-    if heldGuitar(player) then
+    if heldInstrument(player) then
         PlayableGuitarTestClient.state = STATE_READY
-        print("[PlayableGuitarTest] Ready: replicated acoustic guitar is held in both hands.")
+        print("[PlayableGuitarTest] Ready: a replicated test instrument is held.")
         return
     end
 

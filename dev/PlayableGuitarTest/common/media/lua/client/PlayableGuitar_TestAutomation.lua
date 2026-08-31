@@ -11,6 +11,9 @@ local WAIT_CHORDS = "waiting-for-chords"
 local WAIT_TRANSPOSE = "waiting-for-transpose"
 local WAIT_NOTES = "waiting-for-notes"
 local WAIT_REPEAT = "waiting-for-repeat"
+local WAIT_INSTRUMENT_EQUIP = "waiting-for-instrument-equip"
+local WAIT_INSTRUMENT_ENDPOINTS = "waiting-for-instrument-endpoints"
+local WAIT_INSTRUMENT_REPEAT = "waiting-for-instrument-repeat"
 local WAIT_RECONNECT = "waiting-for-reconnect"
 local DONE = "done"
 local FAILED = "failed"
@@ -29,8 +32,27 @@ PlayableGuitarTestAutomation.animationSeen = false
 PlayableGuitarTestAutomation.repeatBaseline = 0
 PlayableGuitarTestAutomation.repeatSecondAt = 0
 PlayableGuitarTestAutomation.repeatSecondSent = false
+PlayableGuitarTestAutomation.instrumentIndex = 0
 
 local loadingContinuationArmed = false
+local professionAdvanceAttempted = false
+local characterAdvanceAttempted = false
+
+local TEST_CASES = {
+    { fullType = "Base.GuitarAcoustic", id = "acoustic_guitar", polyphonic = true },
+    { fullType = "Base.GuitarElectric", id = "electric_guitar", polyphonic = true },
+    { fullType = "Base.GuitarElectricBass", id = "electric_bass", polyphonic = false },
+    { fullType = "Base.Banjo", id = "banjo", polyphonic = true },
+    { fullType = "Base.Keytar", id = "keytar", polyphonic = true },
+    { fullType = "Base.Violin", id = "violin", polyphonic = false },
+    { fullType = "Base.Flute", id = "flute", polyphonic = false },
+    { fullType = "Base.Saxophone", id = "saxophone", polyphonic = false },
+    { fullType = "Base.Trumpet", id = "trumpet", polyphonic = false },
+    { fullType = "Base.Harmonica", id = "harmonica", polyphonic = false },
+    { fullType = "Base.Whistle", id = "whistle", polyphonic = false },
+    { fullType = "Base.Whistle_Bone", id = "whistle", polyphonic = false },
+    { fullType = "World.Piano", id = "piano", polyphonic = true, worldObject = true },
+}
 
 local function trim(value)
     return value and value:match("^%s*(.-)%s*$") or ""
@@ -76,6 +98,14 @@ local function heldGuitar(player)
     return nil
 end
 
+local function heldInstrument(player)
+    return PlayableGuitar.getHeldInstrument(player)
+end
+
+local function performanceKey(fullType, performance)
+    return tostring(fullType) .. "|" .. tostring(performance)
+end
+
 local function fail(message)
     PlayableGuitarTestAutomation.state = FAILED
     print("[PlayableGuitarTest][REAL][FAIL] " .. tostring(message))
@@ -98,9 +128,42 @@ function PlayableGuitarTestAutomation.onServerCommand(module, command, args)
         PlayableGuitarTestAutomation.performanceCount,
         tonumber(args and args.count) or 0
     )
-    if args and args.performance then
-        PlayableGuitarTestAutomation.performancesSeen[args.performance] = true
+    if args and args.performance and args.fullType then
+        PlayableGuitarTestAutomation.performancesSeen[
+            performanceKey(args.fullType, args.performance)
+        ] = true
     end
+end
+
+local function queueInstrumentCase(player)
+    local case = TEST_CASES[PlayableGuitarTestAutomation.instrumentIndex]
+    if not case then
+        beginReconnect()
+        PlayableGuitarTestAutomation.state = DONE
+        return
+    end
+    if PlayableGuitar.activeUI then PlayableGuitar.activeUI:close() end
+    if case.worldObject then
+        local held = heldInstrument(player)
+        if held then ISInventoryPaneContextMenu.unequipItem(held, player:getPlayerNum()) end
+        PlayableGuitarTestAutomation.state = WAIT_INSTRUMENT_EQUIP
+        PlayableGuitarTestAutomation.deadline = PlayableGuitarTestAutomation.ticks + 900
+        return
+    end
+    local item = player:getInventory():getFirstTypeRecurse(case.fullType)
+    if not item then
+        fail("Missing replicated test instrument " .. tostring(case.fullType) .. ".")
+        return
+    end
+    local held = heldInstrument(player)
+    if held ~= item then
+        local definition = PlayableGuitarInstruments.getByFullType(case.fullType)
+        ISInventoryPaneContextMenu.equipWeapon(
+            item, true, definition.twoHanded, player:getPlayerNum()
+        )
+    end
+    PlayableGuitarTestAutomation.state = WAIT_INSTRUMENT_EQUIP
+    PlayableGuitarTestAutomation.deadline = PlayableGuitarTestAutomation.ticks + 900
 end
 
 function PlayableGuitarTestAutomation.onPlayerUpdate(player)
@@ -112,27 +175,32 @@ function PlayableGuitarTestAutomation.onPlayerUpdate(player)
 
     if state == WAIT_READY then
         if not PlayableGuitarTestClient or PlayableGuitarTestClient.state ~= "ready" then return end
-        local guitar = heldGuitar(player)
-        if not guitar then return end
-        if player:getInventory():getItemWithID(guitar:getID()) ~= guitar then
-            fail("Held guitar is not the replicated inventory object.")
+        local equipped = config.phase == "2" and heldInstrument(player) or heldGuitar(player)
+        if not equipped then return end
+        if player:getInventory():getItemWithID(equipped:getID()) ~= equipped then
+            fail("Held test instrument is not the replicated inventory object.")
             return
         end
 
         if config.phase == "2" then
-            local count = player:getInventory():getItemCount("Base.GuitarAcoustic", true)
-            if count ~= 1 then
-                fail("Reconnect inventory contains " .. tostring(count) .. " acoustic guitars; expected one.")
-                return
+            for _, case in ipairs(TEST_CASES) do
+                if not case.worldObject then
+                    local count = player:getInventory():getItemCount(case.fullType, true)
+                    if count ~= 1 then
+                        fail("Reconnect inventory contains " .. tostring(count) .. " copies of "
+                            .. tostring(case.fullType) .. "; expected one.")
+                        return
+                    end
+                end
             end
-            pass("Reconnect restored one authoritative guitar without a duplicate grant.")
+            pass("Reconnect restored exactly one of every authoritative instrument without duplicates.")
             PlayableGuitarTestAutomation.state = WAIT_RECONNECT
             PlayableGuitarTestAutomation.stableUntil = ticks + 360
             return
         end
 
         pass("Initial two-handed equip completed through the vanilla action path.")
-        ISInventoryPaneContextMenu.unequipItem(guitar, player:getPlayerNum())
+        ISInventoryPaneContextMenu.unequipItem(equipped, player:getPlayerNum())
         PlayableGuitarTestAutomation.state = WAIT_UNEQUIP
         PlayableGuitarTestAutomation.deadline = ticks + 600
         return
@@ -184,18 +252,124 @@ function PlayableGuitarTestAutomation.onPlayerUpdate(player)
                 return
             end
             pass("E interaction opened the guitar interface.")
-            ui:setMode("chord")
-            ui.keySelector:setSelectedData(0)
             PlayableGuitarTestAutomation.performanceCount = 0
             PlayableGuitarTestAutomation.performancesSeen = {}
-            PlayableGuitarTestAutomation.animationSeen = false
-            ui:onKeyPress(Keyboard.KEY_1)
-            ui:onKeyPress(Keyboard.KEY_2)
-            ui:onKeyPress(Keyboard.KEY_7)
-            PlayableGuitarTestAutomation.state = WAIT_CHORDS
-            PlayableGuitarTestAutomation.deadline = ticks + 900
+            PlayableGuitarTestAutomation.instrumentIndex = 1
+            queueInstrumentCase(player)
         elseif ticks >= PlayableGuitarTestAutomation.deadline then
             fail("Manual guitar re-equip did not complete before timeout.")
+        end
+        return
+    end
+
+    if state == WAIT_INSTRUMENT_EQUIP then
+        local case = TEST_CASES[PlayableGuitarTestAutomation.instrumentIndex]
+        local instrument, definition = heldInstrument(player)
+        if case.worldObject and not instrument and not player:hasTimedActions() then
+            instrument, definition = PlayableGuitar.getPerformanceSource(player)
+        end
+        local correctSource = instrument and definition and definition.id == case.id
+            and (case.worldObject or instrument:getFullType() == case.fullType)
+        if correctSource and not player:hasTimedActions() then
+            if not case.worldObject
+                    and player:getInventory():getItemWithID(instrument:getID()) ~= instrument then
+                fail("Equipped " .. tostring(case.fullType) .. " is not the replicated inventory object.")
+                return
+            end
+            PlayableGuitar.sawContextKey = false
+            PlayableGuitar.onContextKey(player, 0)
+            local ui = PlayableGuitar.activeUI
+            if not ui or ui.definition.id ~= case.id then
+                fail("E did not open the correct UI for " .. tostring(case.fullType) .. ".")
+                return
+            end
+            if case.polyphonic then
+                ui:setMode("chord")
+                if ui.mode ~= "chord" then
+                    fail(tostring(case.fullType) .. " did not expose chord mode.")
+                    return
+                end
+                ui.keySelector:setSelectedData(0)
+                ui:onKeyPress(Keyboard.KEY_1)
+            else
+                ui:setMode("chord")
+                if ui.mode ~= "note" then
+                    fail(tostring(case.fullType) .. " incorrectly exposed chord mode.")
+                    return
+                end
+                if PlayableGuitar.playChord(player, 0, 1) ~= nil then
+                    fail(tostring(case.fullType) .. " accepted a forbidden chord.")
+                    return
+                end
+            end
+            ui:setMode("note")
+            ui.octaveSelector:setSelectedData(3)
+            ui:onKeyPress(Keyboard.KEY_1)
+            ui.octaveSelector:setSelectedData(4)
+            ui:onKeyPress(Keyboard.KEY_EQUALS)
+            PlayableGuitarTestAutomation.animationSeen = false
+            PlayableGuitarTestAutomation.state = WAIT_INSTRUMENT_ENDPOINTS
+            PlayableGuitarTestAutomation.deadline = ticks + 900
+        elseif ticks >= PlayableGuitarTestAutomation.deadline then
+            fail("Vanilla equip did not complete for " .. tostring(case.fullType) .. ".")
+        end
+        return
+    end
+
+    if state == WAIT_INSTRUMENT_ENDPOINTS then
+        local case = TEST_CASES[PlayableGuitarTestAutomation.instrumentIndex]
+        if player:getVariableString("PerformingAction") == "Loot" then
+            PlayableGuitarTestAutomation.animationSeen = true
+        end
+        local seen = PlayableGuitarTestAutomation.performancesSeen
+        local endpointsSeen = seen[performanceKey(case.fullType, "n:0")]
+            and seen[performanceKey(case.fullType, "n:23")]
+        local chordSeen = not case.polyphonic
+            or seen[performanceKey(case.fullType, "c:0:1")]
+        if endpointsSeen and chordSeen and PlayableGuitarTestAutomation.animationSeen
+                and not player:hasTimedActions() then
+            local ui = PlayableGuitar.activeUI
+            if not ui then
+                fail("Instrument UI closed before rapid-repeat test for " .. tostring(case.fullType) .. ".")
+                return
+            end
+            PlayableGuitarTestAutomation.repeatBaseline = PlayableGuitarTestAutomation.performanceCount
+            PlayableGuitarTestAutomation.repeatSecondAt = ticks + 6
+            PlayableGuitarTestAutomation.repeatSecondSent = false
+            ui.octaveSelector:setSelectedData(3)
+            ui:onKeyPress(Keyboard.KEY_1)
+            PlayableGuitarTestAutomation.state = WAIT_INSTRUMENT_REPEAT
+            PlayableGuitarTestAutomation.deadline = ticks + 240
+        elseif ticks >= PlayableGuitarTestAutomation.deadline then
+            fail("Server did not verify endpoints, chord policy, or animation for "
+                .. tostring(case.fullType) .. ".")
+        end
+        return
+    end
+
+    if state == WAIT_INSTRUMENT_REPEAT then
+        local case = TEST_CASES[PlayableGuitarTestAutomation.instrumentIndex]
+        local ui = PlayableGuitar.activeUI
+        if not ui then
+            fail("Instrument UI closed during rapid repeat for " .. tostring(case.fullType) .. ".")
+            return
+        end
+        if not PlayableGuitarTestAutomation.repeatSecondSent
+                and ticks >= PlayableGuitarTestAutomation.repeatSecondAt then
+            PlayableGuitarTestAutomation.repeatSecondSent = true
+            ui:onKeyPress(Keyboard.KEY_1)
+        end
+        if PlayableGuitarTestAutomation.repeatSecondSent
+                and PlayableGuitarTestAutomation.performanceCount
+                    >= PlayableGuitarTestAutomation.repeatBaseline + 2
+                and not player:hasTimedActions() then
+            pass(tostring(case.fullType)
+                .. " passed equip, UI mode, endpoints, animation, server verification, and 6-tick repeat.")
+            PlayableGuitarTestAutomation.instrumentIndex =
+                PlayableGuitarTestAutomation.instrumentIndex + 1
+            queueInstrumentCase(player)
+        elseif ticks >= PlayableGuitarTestAutomation.deadline then
+            fail("Rapid repeat was not independently verified for " .. tostring(case.fullType) .. ".")
         end
         return
     end
@@ -278,20 +452,18 @@ function PlayableGuitarTestAutomation.onPlayerUpdate(player)
     end
 
     if state == WAIT_RECONNECT then
-        local guitar = heldGuitar(player)
-        if not guitar or player:getInventory():getItemWithID(guitar:getID()) ~= guitar then
-            fail("Reconnect guitar became missing or stale during stability window.")
+        local instrument = heldInstrument(player)
+        if not instrument or player:getInventory():getItemWithID(instrument:getID()) ~= instrument then
+            fail("Reconnect instrument became missing or stale during stability window.")
             return
         end
         if ticks >= PlayableGuitarTestAutomation.stableUntil then
-            pass("Reconnect remained stable for 360 ticks; full guitar cycle passed.")
+            pass("Reconnect remained stable for 360 ticks; full instrument suite passed.")
             PlayableGuitar.sawContextKey = false
             PlayableGuitar.onContextKey(player, 0)
             local ui = PlayableGuitar.activeUI
             if ui then
-                ui:setMode("chord")
-                ui.keySelector:setSelectedData(7)
-                print("[PlayableGuitarTest][REAL] Evidence hold: G-major functional chord UI is open.")
+                print("[PlayableGuitarTest][REAL] Evidence hold: final instrument UI is open.")
             end
             writePhase("done")
             PlayableGuitarTestAutomation.state = DONE
@@ -346,6 +518,20 @@ end
 function PlayableGuitarTestAutomation.onFETick()
     if not isEnabled() then return end
     tryArmLoadingState()
+    local professionScreen = CharacterCreationProfession and CharacterCreationProfession.instance
+    if professionScreen and professionScreen:isVisible() and not professionAdvanceAttempted then
+        professionAdvanceAttempted = true
+        professionScreen.playButton:forceClick()
+        print("[PlayableGuitarTest][REAL] Accepted the default occupation for a fresh test character.")
+        return
+    end
+    local characterScreen = CharacterCreationMain and CharacterCreationMain.instance
+    if characterScreen and characterScreen:isVisible() and not characterAdvanceAttempted then
+        characterAdvanceAttempted = true
+        characterScreen.playButton:forceClick()
+        print("[PlayableGuitarTest][REAL] Created a fresh test character with the generated appearance.")
+        return
+    end
     if isClient() then
         connectAttempted = false
         return

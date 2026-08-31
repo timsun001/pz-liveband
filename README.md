@@ -2,15 +2,24 @@
 
 仓库包含两个面向《僵尸毁灭工程》Build 42.20 的独立乐器模组。
 
-## Playable Guitar
+## Playable Instruments（兼容原 `PlayableGuitar` ID）
 
-- 双手装备原版木吉他、电吉他或电贝司，按游戏“互动”键（默认 `E`）打开演奏界面。
+- 装备受支持的原版乐器，或站到原版钢琴家具旁，按游戏“互动”键（默认 `E`）打开演奏界面。
 - 功能和弦模式提供 12 个大调和 I、ii、iii、IV、V、vi、vii° 七个调内功能；切调后和弦名称与实际音高会一起转调。
-- 单音模式提供 C3–B4 两个八度的 24 个半音。
+- 单音模式提供两个八度的 24 个半音，并按乐器音域显示（例如贝司 C2–B3、长笛 C4–B5）。
+- 木吉他、电吉他、班卓琴、键盘吉他和钢琴支持和弦；电贝司、小提琴及所有管乐只开放单音模式。
 - 和弦用数字键 `1`–`7`；单音用 `1`–`0`、`-`、`=`，并可切换八度。界面上的和弦/音符按钮也可直接点击。
-- 每次演奏都会立即发声、显示持琴动作、吸引僵尸，并通过服务器校验后同步给附近玩家。
+- 每种乐器都有独立原创合成音色。每次演奏都会立即发声、显示动作、吸引僵尸，并通过服务器校验后同步给附近玩家。
 
-支持的原版物品为 `Base.GuitarAcoustic`、`Base.GuitarElectric` 和 `Base.GuitarElectricBass`。
+支持的原版物品为：
+
+- `Base.GuitarAcoustic`、`Base.GuitarElectric`、`Base.GuitarElectricBass`
+- `Base.Banjo`、`Base.Keytar`、`Base.Violin`
+- `Base.Flute`、`Base.Saxophone`、`Base.Trumpet`
+- `Base.Harmonica`、`Base.Whistle`、`Base.Whistle_Bone`
+- 原版 `Piano` / `Grand Piano` 家具组件
+
+完整逐项开发和测试状态见 [`docs/instruments.md`](docs/instruments.md)。模组目录和 ID 仍保留为 `PlayableGuitar`，已有存档及服务器配置无需改 ID。
 
 ## Playable Drums
 

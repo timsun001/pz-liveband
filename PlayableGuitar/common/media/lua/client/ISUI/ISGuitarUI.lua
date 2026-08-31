@@ -2,6 +2,7 @@ require "ISUI/ISPanel"
 require "ISUI/ISButton"
 require "ISUI/ISComboBox"
 require "PlayableGuitar_Theory"
+require "PlayableGuitar_Instruments"
 
 ISGuitarUI = ISPanel:derive("ISGuitarUI")
 
@@ -50,8 +51,12 @@ function ISGuitarUI:createChildren()
     self.octaveSelector = ISComboBox:new(540, 54, 140, 30, self, ISGuitarUI.onOctaveChanged)
     self.octaveSelector:initialise()
     self.octaveSelector:instantiate()
-    self.octaveSelector:addOptionWithData(getText("UI_PlayableGuitar_Octave3"), 3)
-    self.octaveSelector:addOptionWithData(getText("UI_PlayableGuitar_Octave4"), 4)
+    self.octaveSelector:addOptionWithData(
+        getText("UI_PlayableGuitar_Octave" .. tostring(self.definition.baseOctave)), 3
+    )
+    self.octaveSelector:addOptionWithData(
+        getText("UI_PlayableGuitar_Octave" .. tostring(self.definition.baseOctave + 1)), 4
+    )
     self:addChild(self.octaveSelector)
 
     self.chordButtons = {}
@@ -87,7 +92,7 @@ function ISGuitarUI:createChildren()
     )
     self.closeButton:enableCancelColor()
 
-    self:setMode("chord")
+    self:setMode(self.definition.polyphonic and "chord" or "note")
 end
 
 function ISGuitarUI:refreshChordButtons()
@@ -102,16 +107,23 @@ function ISGuitarUI:refreshNoteButtons()
     local octave = self.octaveSelector:getSelectedData() or 3
     for pitchClass = 0, 11 do
         local noteIndex = pitchClass + (octave - 3) * 12
-        self.noteButtons[pitchClass + 1]:setTitle(PlayableGuitarTheory.getNoteLabel(noteIndex))
+        self.noteButtons[pitchClass + 1]:setTitle(
+            PlayableGuitarTheory.getNoteLabel(noteIndex, self.definition.baseOctave)
+        )
     end
 end
 
 function ISGuitarUI:setMode(mode)
+    if mode == "chord" and not self.definition.polyphonic then
+        mode = "note"
+    end
     self.mode = mode
     local chordMode = mode == "chord"
-    self.chordModeButton:setEnable(not chordMode)
-    self.noteModeButton:setEnable(chordMode)
-    self.keySelector:setVisible(chordMode)
+    self.chordModeButton:setVisible(self.definition.polyphonic)
+    self.noteModeButton:setVisible(self.definition.polyphonic)
+    self.chordModeButton:setEnable(self.definition.polyphonic and not chordMode)
+    self.noteModeButton:setEnable(self.definition.polyphonic and chordMode)
+    self.keySelector:setVisible(self.definition.polyphonic and chordMode)
     self.octaveSelector:setVisible(not chordMode)
     for degree = 1, #self.chordButtons do
         self.chordButtons[degree]:setVisible(chordMode)
@@ -184,7 +196,9 @@ function ISGuitarUI:onKeyPress(key)
 end
 
 function ISGuitarUI:update()
-    if self.player:isDead() or self.player:getVehicle() or not PlayableGuitar.getHeldGuitar(self.player) then
+    local instrument, definition = PlayableGuitar.getPerformanceSource(self.player)
+    if self.player:isDead() or self.player:getVehicle() or not instrument
+            or definition.id ~= self.definition.id then
         self:close()
     end
 end
@@ -192,7 +206,8 @@ end
 function ISGuitarUI:prerender()
     ISPanel.prerender(self)
     self:drawTextCentre(
-        getText("UI_PlayableGuitar_Title"), self.width / 2, 16, 1, 1, 1, 1, UIFont.Medium
+        getText("UI_PlayableGuitar_Title") .. " - " .. self.displayName,
+        self.width / 2, 16, 1, 1, 1, 1, UIFont.Medium
     )
     if self.mode == "chord" then
         self:drawText(
@@ -217,13 +232,17 @@ function ISGuitarUI:close()
     self:removeFromUIManager()
 end
 
-function ISGuitarUI.open(player)
+function ISGuitarUI.open(player, instrument, definition, square)
+    if not instrument or not definition then
+        instrument, definition, square = PlayableGuitar.getPerformanceSource(player)
+    end
+    if not instrument or not definition then return nil end
     local width = 700
     local height = 310
     local playerNum = player:getPlayerNum()
     local x = getPlayerScreenLeft(playerNum) + (getPlayerScreenWidth(playerNum) - width) / 2
     local y = getPlayerScreenTop(playerNum) + (getPlayerScreenHeight(playerNum) - height) / 2
-    local ui = ISGuitarUI:new(x, y, width, height, player)
+    local ui = ISGuitarUI:new(x, y, width, height, player, instrument, definition, square)
     ui:initialise()
     ui:addToUIManager()
     ui:setVisible(true)
@@ -231,11 +250,16 @@ function ISGuitarUI.open(player)
     return ui
 end
 
-function ISGuitarUI:new(x, y, width, height, player)
+function ISGuitarUI:new(x, y, width, height, player, instrument, definition, square)
     local o = ISPanel:new(x, y, width, height)
     setmetatable(o, self)
     self.__index = self
     o.player = player
+    o.instrument = instrument
+    o.definition = definition
+    o.sourceSquare = square
+    o.displayName = definition.worldObject and getText("UI_PlayableGuitar_Piano")
+        or instrument:getDisplayName()
     o.backgroundColor = { r = 0.05, g = 0.035, b = 0.025, a = 0.95 }
     o.borderColor = { r = 0.75, g = 0.55, b = 0.28, a = 1 }
     o.moveWithMouse = true

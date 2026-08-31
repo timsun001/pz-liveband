@@ -1,5 +1,6 @@
 {
-  "UI_PlayableGuitar_Title": "Playable Guitar",
+  "UI_PlayableGuitar_Title": "Playable Instrument",
+  "UI_PlayableGuitar_Piano": "Piano",
   "UI_PlayableGuitar_ChordMode": "Functional Chords",
   "UI_PlayableGuitar_NoteMode": "Single Notes",
   "UI_PlayableGuitar_ChordHelp": "Choose a major key, then play its seven diatonic chord functions.",
@@ -7,5 +8,8 @@
   "UI_PlayableGuitar_KeyboardHelp": "Keyboard: 1-7 chords; 1-0, - and = notes. E or Esc closes.",
   "UI_PlayableGuitar_Octave3": "Octave 3",
   "UI_PlayableGuitar_Octave4": "Octave 4",
+  "UI_PlayableGuitar_Octave2": "Octave 2",
+  "UI_PlayableGuitar_Octave5": "Octave 5",
+  "UI_PlayableGuitar_Octave6": "Octave 6",
   "UI_PlayableGuitar_Close": "Close"
 }

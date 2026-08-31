@@ -19,6 +19,19 @@ NOTE_IDS = (
     "c4", "cs4", "d4", "ds4", "e4", "f4",
     "fs4", "g4", "gs4", "a4", "as4", "b4",
 )
+INSTRUMENT_VOICES = {
+    "electric_guitar": "ElectricGuitar",
+    "bass": "Bass",
+    "banjo": "Banjo",
+    "keytar": "Keytar",
+    "violin": "Violin",
+    "flute": "Flute",
+    "saxophone": "Saxophone",
+    "trumpet": "Trumpet",
+    "harmonica": "Harmonica",
+    "whistle": "Whistle",
+    "piano": "Piano",
+}
 
 
 def fail(message: str) -> None:
@@ -50,6 +63,8 @@ def main() -> int:
     required = (
         MOD / "mod.info",
         MOD / "media/scripts/playable_guitar_sounds.txt",
+        MOD / "media/scripts/playable_instrument_sounds.txt",
+        MOD / "media/lua/shared/PlayableGuitar_Instruments.lua",
         MOD / "media/lua/shared/PlayableGuitar_Theory.lua",
         MOD / "media/lua/shared/TimedActions/ISPlayGuitarAction.lua",
         MOD / "media/lua/client/PlayableGuitar_Client.lua",
@@ -79,7 +94,7 @@ def main() -> int:
             fail(f"missing compatibility directory: {path}")
 
     info = (MOD / "mod.info").read_text(encoding="utf-8")
-    for field in ("id=PlayableGuitar", "modversion=1.0.0", "versionMin=42.20.0"):
+    for field in ("id=PlayableGuitar", "modversion=1.1.0", "versionMin=42.20.0"):
         if field not in info:
             fail(f"mod.info is missing {field!r}")
 
@@ -99,18 +114,28 @@ def main() -> int:
         if token not in theory:
             fail(f"functional harmony engine is missing {token!r}")
 
+    registry = (MOD / "media/lua/shared/PlayableGuitar_Instruments.lua").read_text(encoding="utf-8")
+    for token in (
+        "Base.GuitarAcoustic", "Base.GuitarElectric", "Base.GuitarElectricBass",
+        "Base.Banjo", "Base.Keytar", "Base.Violin", "Base.Flute", "Base.Saxophone",
+        "Base.Trumpet", "Base.Harmonica", "Base.Whistle", "Base.Whistle_Bone",
+        "polyphonic = false", "worldObject = true", "findNearbyPiano", "supportsPerformance",
+    ):
+        if token not in registry:
+            fail(f"instrument registry is missing {token!r}")
+
     client = (MOD / "media/lua/client/PlayableGuitar_Client.lua").read_text(encoding="utf-8")
     for token in (
         'Events.OnGameStart.Add(PlayableGuitar.onGameStart)',
         'Events.OnContextKey.Add(PlayableGuitar.onContextKey)',
-        'ISGuitarUI.open(player)',
+        'ISGuitarUI.open(player, instrument, definition, square)',
         'sendClientCommand(player, "PlayableGuitar", "playPerformance"',
     ):
         if token not in client:
             fail(f"guitar client is missing {token!r}")
 
     action = (MOD / "media/lua/shared/TimedActions/ISPlayGuitarAction.lua").read_text(encoding="utf-8")
-    for token in ('setActionAnim("Loot")', "setOverrideHandModels(guitar, guitar"):
+    for token in ('setActionAnim("Loot")', "setOverrideHandModels(instrument, instrument"):
         if token not in action:
             fail(f"visible guitar action is missing {token!r}")
 
@@ -123,7 +148,7 @@ def main() -> int:
             fail(f"guitar UI is missing {token!r}")
 
     server = (MOD / "media/lua/server/PlayableGuitar_Server.lua").read_text(encoding="utf-8")
-    for token in ("hasHeldGuitar", "resolvePerformance", "isRateLimited", "addSound"):
+    for token in ("getHeldInstrument", "supportsPerformance", "isRateLimited", "addSound"):
         if token not in server:
             fail(f"server validation is missing {token!r}")
 
@@ -145,8 +170,39 @@ def main() -> int:
         if f"media/sound/PlayableGuitar/{note_id}.ogg" not in sounds:
             fail(f"sound script does not reference {note_id}.ogg")
 
+    instrument_sounds = (MOD / "media/scripts/playable_instrument_sounds.txt").read_text(
+        encoding="utf-8"
+    )
+    for folder, event_voice in INSTRUMENT_VOICES.items():
+        for note_id, sound_id in zip(NOTE_IDS, PlayableGuitarTheorySoundIds()):
+            source = ROOT / "build/instrument-audio-source" / folder / f"{note_id}.wav"
+            packaged = MOD / "media/sound/PlayableGuitar" / folder / f"{note_id}.ogg"
+            if not source.is_file():
+                fail(f"missing generated {folder} source: {source}")
+            with wave.open(str(source), "rb") as audio:
+                if audio.getnchannels() != 1 or audio.getsampwidth() != 2:
+                    fail(f"{folder} source must be mono 16-bit PCM: {source}")
+                if audio.getframerate() != 44_100:
+                    fail(f"{folder} source must be 44.1 kHz: {source}")
+            if not packaged.is_file() or packaged.stat().st_size < 3_000:
+                fail(f"missing or suspiciously small {folder} Ogg: {packaged}")
+            if packaged.read_bytes()[:4] != b"OggS":
+                fail(f"invalid Ogg header: {packaged}")
+            event = f"PlayableGuitar_{event_voice}_Note_{sound_id}"
+            if event not in instrument_sounds:
+                fail(f"sound script is missing {event}")
+
     print("OK: PlayableGuitar structure, theory, UI, networking, Lua blocks, and audio passed.")
     return 0
+
+
+def PlayableGuitarTheorySoundIds() -> tuple[str, ...]:
+    return (
+        "C3", "Cs3", "D3", "Ds3", "E3", "F3",
+        "Fs3", "G3", "Gs3", "A3", "As3", "B3",
+        "C4", "Cs4", "D4", "Ds4", "E4", "F4",
+        "Fs4", "G4", "Gs4", "A4", "As4", "B4",
+    )
 
 
 if __name__ == "__main__":

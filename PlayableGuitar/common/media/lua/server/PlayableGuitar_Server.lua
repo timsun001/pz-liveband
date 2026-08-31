@@ -1,22 +1,21 @@
 require "PlayableGuitar_Theory"
+require "PlayableGuitar_Instruments"
 require "TimedActions/ISPlayGuitarAction"
 
 PlayableGuitarServer = PlayableGuitarServer or {}
 
-local SUPPORTED_GUITARS = {
-    ["Base.GuitarAcoustic"] = true,
-    ["Base.GuitarElectric"] = true,
-    ["Base.GuitarElectricBass"] = true,
-}
 local lastPerformanceByPlayer = {}
 
-local function hasHeldGuitar(player)
-    local primary = player:getPrimaryHandItem()
-    if primary and SUPPORTED_GUITARS[primary:getFullType()] then
-        return true
-    end
-    local secondary = player:getSecondaryHandItem()
-    return secondary and SUPPORTED_GUITARS[secondary:getFullType()] or false
+local function getHeldInstrument(player)
+    return PlayableGuitarInstruments.getHeld(player)
+end
+
+local function getPerformanceSource(player)
+    local instrument, definition = getHeldInstrument(player)
+    if instrument then return instrument, definition, player:getCurrentSquare() end
+    local piano, square = PlayableGuitarInstruments.findNearbyPiano(player, 2)
+    if piano then return piano, PlayableGuitarInstruments.getById("piano"), square end
+    return nil, nil, nil
 end
 
 local function isRateLimited(player, performance)
@@ -39,10 +38,13 @@ function PlayableGuitarServer.onClientCommand(module, command, player, args)
     if module ~= "PlayableGuitar" or command ~= "playPerformance" then
         return
     end
-    if not player or not args or not hasHeldGuitar(player) then
+    if not player or not args then
         return
     end
-    if not PlayableGuitarTheory.resolvePerformance(args.performance) then
+    local instrument, definition, sourceSquare = getPerformanceSource(player)
+    local resolved = PlayableGuitarTheory.resolvePerformance(args.performance)
+    if not instrument or not PlayableGuitarInstruments.supportsPerformance(definition, resolved)
+            or args.instrument ~= definition.id then
         return
     end
 
@@ -50,6 +52,10 @@ function PlayableGuitarServer.onClientCommand(module, command, player, args)
     local y = tonumber(args.y)
     local z = tonumber(args.z)
     if not x or not y or not z then
+        return
+    end
+    if not sourceSquare or x ~= sourceSquare:getX() or y ~= sourceSquare:getY()
+            or z ~= sourceSquare:getZ() then
         return
     end
     local dx = player:getX() - x
@@ -67,6 +73,7 @@ function PlayableGuitarServer.onClientCommand(module, command, player, args)
         if listener:getOnlineID() ~= player:getOnlineID() and listener:DistTo(x, y) <= 45 then
             sendServerCommand(listener, "PlayableGuitar", "playPerformance", {
                 performance = args.performance,
+                instrument = definition.id,
                 x = x,
                 y = y,
                 z = z,

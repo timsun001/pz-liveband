@@ -50,20 +50,22 @@ local function isIntegerInRange(value, minimum, maximum)
         and value >= minimum and value <= maximum
 end
 
-function PlayableGuitarTheory.getNoteLabel(noteIndex)
+function PlayableGuitarTheory.getNoteLabel(noteIndex, baseOctave)
     if not isIntegerInRange(noteIndex, 0, 23) then
         return nil
     end
     local pitchClass = noteIndex % 12
-    local octave = 3 + math.floor(noteIndex / 12)
+    local octave = (baseOctave or 3) + math.floor(noteIndex / 12)
     return PlayableGuitarTheory.NoteNames[pitchClass + 1] .. tostring(octave)
 end
 
-function PlayableGuitarTheory.getSoundName(noteIndex)
+function PlayableGuitarTheory.getSoundName(noteIndex, voice)
     if not isIntegerInRange(noteIndex, 0, 23) then
         return nil
     end
-    return "PlayableGuitar_Note_" .. PlayableGuitarTheory.SoundIds[noteIndex + 1]
+    local prefix = voice and voice ~= "Guitar"
+        and ("PlayableGuitar_" .. voice .. "_Note_") or "PlayableGuitar_Note_"
+    return prefix .. PlayableGuitarTheory.SoundIds[noteIndex + 1]
 end
 
 function PlayableGuitarTheory.getChord(keyIndex, degree)

@@ -13,8 +13,11 @@ Events = { OnServerCommand = event(), OnPlayerUpdate = event() }
 
 function require(name)
     if name == "ISUI/ISInventoryPaneContextMenu" then return true end
+    if name == "PlayableGuitar_Instruments" then return PlayableGuitarInstruments end
     error("mock module not found: " .. tostring(name))
 end
+
+dofile("PlayableGuitar/common/media/lua/shared/PlayableGuitar_Instruments.lua")
 
 local queuedEquips = {}
 ISInventoryPaneContextMenu = {

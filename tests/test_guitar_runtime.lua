@@ -50,6 +50,8 @@ end
 
 dofile("PlayableGuitar/common/media/lua/shared/PlayableGuitar_Theory.lua")
 moduleLoaders["PlayableGuitar_Theory"] = function() return PlayableGuitarTheory end
+dofile("PlayableGuitar/common/media/lua/shared/PlayableGuitar_Instruments.lua")
+moduleLoaders["PlayableGuitar_Instruments"] = function() return PlayableGuitarInstruments end
 dofile("PlayableGuitar/common/media/lua/shared/TimedActions/ISPlayGuitarAction.lua")
 moduleLoaders["TimedActions/ISPlayGuitarAction"] = function() return ISPlayGuitarAction end
 
@@ -65,10 +67,19 @@ local function square(x, y, z)
         getX = function() return x end,
         getY = function() return y end,
         getZ = function() return z end,
+        getObjects = function() return javaList({}) end,
     }
 end
 
-local guitar = { getFullType = function() return "Base.GuitarAcoustic" end }
+local function instrument(fullType, displayName)
+    return {
+        getFullType = function() return fullType end,
+        getDisplayName = function() return displayName end,
+    }
+end
+local guitar = instrument("Base.GuitarAcoustic", "Acoustic Guitar")
+local bass = instrument("Base.GuitarElectricBass", "Electric Bass")
+local trumpet = instrument("Base.Trumpet", "Trumpet")
 local currentSquare = square(10, 20, 0)
 local localPlayer = {
     primary = nil,
@@ -163,6 +174,7 @@ assertEqual(playedSounds[1].sound, "PlayableGuitar_Note_C3", "chord root sound")
 assertEqual(playedSounds[2].sound, "PlayableGuitar_Note_E3", "chord third sound")
 assertEqual(playedSounds[3].sound, "PlayableGuitar_Note_G3", "chord fifth sound")
 assertEqual(clientCommands[1].args.performance, "c:0:1", "chord command uses functional identity")
+assertEqual(clientCommands[1].args.instrument, "acoustic_guitar", "command includes held instrument identity")
 assertEqual(action.maxTime, 14, "short visual action duration")
 
 action:start()
@@ -197,31 +209,93 @@ end
 dofile("PlayableGuitar/common/media/lua/server/PlayableGuitar_Server.lua")
 worldSounds = {}
 PlayableGuitarServer.onClientCommand("PlayableGuitar", "playPerformance", localPlayer, {
-    performance = "c:7:5", x = 10, y = 20, z = 0,
+    performance = "c:7:5", instrument = "acoustic_guitar", x = 10, y = 20, z = 0,
 })
 assertEqual(#worldSounds, 1, "server accepts valid functional chord")
 assertEqual(serverCommands[1].args.performance, "c:7:5", "server forwards validated chord")
 
 now = 1100
 PlayableGuitarServer.onClientCommand("PlayableGuitar", "playPerformance", localPlayer, {
-    performance = "n:23", x = 10, y = 20, z = 0,
+    performance = "n:23", instrument = "acoustic_guitar", x = 10, y = 20, z = 0,
 })
 assertEqual(#worldSounds, 2, "server accepts valid single note")
 
 now = 1200
 PlayableGuitarServer.onClientCommand("PlayableGuitar", "playPerformance", localPlayer, {
-    performance = "c:99:1", x = 10, y = 20, z = 0,
+    performance = "c:99:1", instrument = "acoustic_guitar", x = 10, y = 20, z = 0,
 })
 PlayableGuitarServer.onClientCommand("PlayableGuitar", "playPerformance", localPlayer, {
-    performance = "n:1", x = 30, y = 20, z = 0,
+    performance = "n:1", instrument = "acoustic_guitar", x = 30, y = 20, z = 0,
 })
 assertEqual(#worldSounds, 2, "server rejects malformed and remote performances")
 
 localPlayer.primary = nil
 now = 1300
 PlayableGuitarServer.onClientCommand("PlayableGuitar", "playPerformance", localPlayer, {
-    performance = "n:1", x = 10, y = 20, z = 0,
+    performance = "n:1", instrument = "acoustic_guitar", x = 10, y = 20, z = 0,
 })
 assertEqual(#worldSounds, 2, "server requires authoritative held guitar")
+
+-- Monophonic instruments use their own voices and reject chord payloads on both sides.
+localPlayer.primary = bass
+clientMode = true
+local beforeBass = #playedSounds
+PlayableGuitar.playNote(localPlayer, 0)
+assertEqual(playedSounds[#playedSounds].sound, "PlayableGuitar_Bass_Note_C3", "bass uses its own voice")
+assertEqual(clientCommands[#clientCommands].args.instrument, "electric_bass", "bass identity sent")
+PlayableGuitar.playChord(localPlayer, 0, 1)
+assertEqual(#playedSounds, beforeBass + 1, "bass rejects local chord")
+
+clientMode = false
+localPlayer.primary = trumpet
+local trumpetAction = PlayableGuitar.playNote(localPlayer, 12)
+assertEqual(playedSounds[#playedSounds].sound, "PlayableGuitar_Trumpet_Note_C4", "trumpet voice selected")
+trumpetAction:start()
+assertEqual(trumpetAction.primaryModel, trumpet, "one-handed instrument model preserved")
+assertEqual(trumpetAction.secondaryModel, nil, "one-handed instrument does not duplicate hand model")
+
+now = 1400
+PlayableGuitarServer.onClientCommand("PlayableGuitar", "playPerformance", localPlayer, {
+    performance = "c:0:1", instrument = "trumpet", x = 10, y = 20, z = 0,
+})
+assertEqual(#worldSounds, 3, "server rejects trumpet chord")
+PlayableGuitarServer.onClientCommand("PlayableGuitar", "playPerformance", localPlayer, {
+    performance = "n:12", instrument = "trumpet", x = 10, y = 20, z = 0,
+})
+assertEqual(#worldSounds, 4, "server accepts trumpet single note")
+
+-- Piano furniture is a server-validated polyphonic world source.
+local pianoObject = {
+    getProperties = function()
+        return {
+            has = function(_, key) return key == "CustomName" or key == "GroupName" end,
+            get = function(_, key)
+            if key == "CustomName" then return "Piano" end
+            if key == "GroupName" then return "Piano" end
+            return nil
+            end,
+        }
+    end,
+}
+local pianoSquare = square(11, 20, 0)
+pianoSquare.getObjects = function() return javaList({ pianoObject }) end
+cellSquares["11:20:0"] = pianoSquare
+localPlayer.primary = nil
+clientMode = true
+local pianoAction = PlayableGuitar.playChord(localPlayer, 0, 1)
+assertEqual(clientCommands[#clientCommands].args.instrument, "piano", "piano identity sent")
+assertEqual(clientCommands[#clientCommands].args.x, 11, "piano sound originates at furniture square")
+pianoAction:start()
+assertEqual(pianoAction.animation, "Loot", "piano performance has visible action")
+
+now = 1500
+PlayableGuitarServer.onClientCommand("PlayableGuitar", "playPerformance", localPlayer, {
+    performance = "c:0:1", instrument = "piano", x = 11, y = 20, z = 0,
+})
+assertEqual(#worldSounds, 5, "server accepts a chord from verified nearby piano furniture")
+PlayableGuitarServer.onClientCommand("PlayableGuitar", "playPerformance", localPlayer, {
+    performance = "c:0:2", instrument = "piano", x = 10, y = 20, z = 0,
+})
+assertEqual(#worldSounds, 5, "server rejects piano sound at a forged non-piano square")
 
 print("PlayableGuitar core, theory, action, and server runtime tests passed")

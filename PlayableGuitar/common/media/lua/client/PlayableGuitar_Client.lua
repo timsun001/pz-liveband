@@ -1,53 +1,55 @@
 require "PlayableGuitar_Theory"
+require "PlayableGuitar_Instruments"
 require "TimedActions/ISPlayGuitarAction"
 require "ISUI/ISGuitarUI"
 
 PlayableGuitar = PlayableGuitar or {}
 
-PlayableGuitar.SupportedGuitars = PlayableGuitar.SupportedGuitars or {
-    ["Base.GuitarAcoustic"] = true,
-    ["Base.GuitarElectric"] = true,
-    ["Base.GuitarElectricBass"] = true,
-}
-
-function PlayableGuitar.getHeldGuitar(player)
-    local primary = player and player:getPrimaryHandItem()
-    if primary and PlayableGuitar.SupportedGuitars[primary:getFullType()] then
-        return primary
-    end
-    local secondary = player and player:getSecondaryHandItem()
-    if secondary and PlayableGuitar.SupportedGuitars[secondary:getFullType()] then
-        return secondary
-    end
-    return nil
+function PlayableGuitar.getHeldInstrument(player)
+    return PlayableGuitarInstruments.getHeld(player)
 end
 
-function PlayableGuitar.playLocalPerformance(performance, square)
+PlayableGuitar.getHeldGuitar = PlayableGuitar.getHeldInstrument
+
+function PlayableGuitar.getPerformanceSource(player)
+    local instrument, definition = PlayableGuitar.getHeldInstrument(player)
+    if instrument then return instrument, definition, player:getCurrentSquare() end
+    local piano, square = PlayableGuitarInstruments.findNearbyPiano(player, 2)
+    if piano then return piano, PlayableGuitarInstruments.getById("piano"), square end
+    return nil, nil, nil
+end
+
+function PlayableGuitar.playLocalPerformance(performance, square, instrumentId)
     local resolved = PlayableGuitarTheory.resolvePerformance(performance)
-    if not resolved or not square then
+    local definition = PlayableGuitarInstruments.getById(instrumentId or "acoustic_guitar")
+    if not resolved or not square
+            or not PlayableGuitarInstruments.supportsPerformance(definition, resolved) then
         return false
     end
 
     local emitter = getWorld():getFreeEmitter()
     for index = 1, #resolved.notes do
-        emitter:playSoundImpl(PlayableGuitarTheory.getSoundName(resolved.notes[index]), square)
+        emitter:playSoundImpl(
+            PlayableGuitarTheory.getSoundName(resolved.notes[index], definition.voice), square
+        )
     end
     return true
 end
 
 function PlayableGuitar.playPerformance(player, performance)
-    local guitar = PlayableGuitar.getHeldGuitar(player)
+    local instrument, definition, square = PlayableGuitar.getPerformanceSource(player)
     local resolved = PlayableGuitarTheory.resolvePerformance(performance)
-    local square = player and player:getCurrentSquare()
-    if not guitar or not resolved or not square then
+    if not instrument or not square
+            or not PlayableGuitarInstruments.supportsPerformance(definition, resolved) then
         return nil
     end
 
-    PlayableGuitar.playLocalPerformance(performance, square)
+    PlayableGuitar.playLocalPerformance(performance, square, definition.id)
 
     if isClient() then
         sendClientCommand(player, "PlayableGuitar", "playPerformance", {
             performance = performance,
+            instrument = definition.id,
             x = square:getX(),
             y = square:getY(),
             z = square:getZ(),
@@ -59,7 +61,7 @@ function PlayableGuitar.playPerformance(player, performance)
     if player:hasTimedActions() then
         return nil
     end
-    local action = ISPlayGuitarAction:new(player, performance)
+    local action = ISPlayGuitarAction:new(player, performance, definition.id)
     ISTimedActionQueue.add(action)
     return action
 end
@@ -91,14 +93,15 @@ function PlayableGuitar.onContextKey(player, timePressedContext)
     if not player or player:isDead() or player:getVehicle() or player:hasTimedActions() then
         return
     end
-    if not PlayableGuitar.getHeldGuitar(player) then
+    local instrument, definition, square = PlayableGuitar.getPerformanceSource(player)
+    if not instrument then
         return
     end
 
     if PlayableGuitar.activeUI then
         PlayableGuitar.activeUI:close()
     end
-    PlayableGuitar.activeUI = ISGuitarUI.open(player)
+    PlayableGuitar.activeUI = ISGuitarUI.open(player, instrument, definition, square)
 end
 
 function PlayableGuitar.onServerCommand(module, command, args)
@@ -107,7 +110,7 @@ function PlayableGuitar.onServerCommand(module, command, args)
     end
     local square = getCell():getGridSquare(tonumber(args.x), tonumber(args.y), tonumber(args.z))
     if square then
-        PlayableGuitar.playLocalPerformance(args.performance, square)
+        PlayableGuitar.playLocalPerformance(args.performance, square, args.instrument)
     end
 end
 

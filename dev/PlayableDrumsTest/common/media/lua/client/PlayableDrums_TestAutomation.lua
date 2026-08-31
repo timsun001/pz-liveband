@@ -17,6 +17,8 @@ local STATE_FAILED = "failed"
 local config = nil
 local connectAttempted = false
 local connectCooldown = 0
+local professionAdvanceAttempted = false
+local characterAdvanceAttempted = false
 
 PlayableDrumsTestAutomation.state = STATE_WAITING_FOR_READY
 PlayableDrumsTestAutomation.ticks = 0
@@ -402,6 +404,23 @@ function PlayableDrumsTestAutomation.onFETick()
     if not isEnabled() then
         return
     end
+
+    local professionScreen = CharacterCreationProfession and CharacterCreationProfession.instance
+    if professionScreen and professionScreen:isVisible() and not professionAdvanceAttempted then
+        professionAdvanceAttempted = true
+        professionScreen.playButton:forceClick()
+        print("[PlayableDrumsTest][REAL] Accepted the default occupation for a fresh test character.")
+        return
+    end
+
+    local characterScreen = CharacterCreationMain and CharacterCreationMain.instance
+    if characterScreen and characterScreen:isVisible() and not characterAdvanceAttempted then
+        characterAdvanceAttempted = true
+        characterScreen.playButton:forceClick()
+        print("[PlayableDrumsTest][REAL] Created a fresh test character with the generated appearance.")
+        return
+    end
+
     if isClient() then
         connectAttempted = false
         return

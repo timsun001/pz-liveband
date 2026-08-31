@@ -39,6 +39,7 @@ ISComboBox = {}
 UIFont = { Small = 1, Medium = 2 }
 
 dofile("PlayableGuitar/common/media/lua/shared/PlayableGuitar_Theory.lua")
+dofile("PlayableGuitar/common/media/lua/shared/PlayableGuitar_Instruments.lua")
 
 local playedChord = nil
 local playedNote = nil
@@ -49,7 +50,9 @@ PlayableGuitar = {
     playNote = function(player, noteIndex)
         playedNote = { player = player, noteIndex = noteIndex }
     end,
-    getHeldGuitar = function() return true end,
+    getHeldInstrument = function()
+        return PlayableGuitar.testInstrument, PlayableGuitar.testDefinition
+    end,
 }
 
 dofile("PlayableGuitar/common/media/lua/client/ISUI/ISGuitarUI.lua")
@@ -73,7 +76,15 @@ local player = {
     isDead = function() return false end,
     getVehicle = function() return nil end,
 }
-local ui = ISGuitarUI:new(10, 20, 700, 310, player)
+local acoustic = {
+    getFullType = function() return "Base.GuitarAcoustic" end,
+    getDisplayName = function() return "Acoustic Guitar" end,
+}
+PlayableGuitar.testInstrument = acoustic
+PlayableGuitar.testDefinition = PlayableGuitarInstruments.getById("acoustic_guitar")
+local ui = ISGuitarUI:new(
+    10, 20, 700, 310, player, acoustic, PlayableGuitar.testDefinition
+)
 ui.chordModeButton = fakeButton()
 ui.noteModeButton = fakeButton()
 ui.keySelector = fakeSelector(7)
@@ -112,6 +123,31 @@ ui:onKeyPress(Keyboard.KEY_EQUALS)
 assertEqual(playedNote.noteIndex, 23, "equals key plays B4")
 ui:onButton({ internal = "NOTE", pitchClass = 1 })
 assertEqual(playedNote.noteIndex, 13, "note button plays C#4")
+
+local bass = {
+    getFullType = function() return "Base.GuitarElectricBass" end,
+    getDisplayName = function() return "Electric Bass" end,
+}
+local bassUI = ISGuitarUI:new(
+    10, 20, 700, 310, player, bass, PlayableGuitarInstruments.getById("electric_bass")
+)
+bassUI.chordModeButton = fakeButton()
+bassUI.noteModeButton = fakeButton()
+bassUI.keySelector = fakeSelector(0)
+bassUI.octaveSelector = fakeSelector(3)
+bassUI.chordButtons = {}
+for degree = 1, 7 do bassUI.chordButtons[degree] = fakeButton() end
+bassUI.noteButtons = {}
+for index = 1, 12 do bassUI.noteButtons[index] = fakeButton() end
+bassUI:setMode("chord")
+assertEqual(bassUI.mode, "note", "monophonic bass cannot enter chord mode")
+assertEqual(bassUI.chordModeButton.visible, false, "bass chord control hidden")
+assertEqual(bassUI.noteButtons[1].title, "C2", "bass begins at C2")
+
+local whistleDefinition = PlayableGuitarInstruments.getById("whistle")
+bassUI.definition = whistleDefinition
+bassUI:refreshNoteButtons()
+assertEqual(bassUI.noteButtons[1].title, "C5", "whistle begins at C5")
 
 PlayableGuitar.activeUI = ui
 ui:close()
