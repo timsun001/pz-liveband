@@ -1,0 +1,11 @@
+{
+  "UI_PlayableDrums_Title": "鼓组演奏",
+  "UI_PlayableDrums_AutomaticMode": "自动模式",
+  "UI_PlayableDrums_ManualMode": "手动模式",
+  "UI_PlayableDrums_StartLoop": "开始循环",
+  "UI_PlayableDrums_StopLoop": "停止循环",
+  "UI_PlayableDrums_Close": "关闭",
+  "UI_PlayableDrums_AutomaticHelp": "选择一个节奏并开始；角色会持续演奏，直到停止或关闭界面。",
+  "UI_PlayableDrums_ManualHelp": "按下对应数字键，实时敲击不同鼓组件。",
+  "UI_PlayableDrums_ManualKeys": "1 底鼓    2 军鼓    3 通鼓    4 踩镲"
+}

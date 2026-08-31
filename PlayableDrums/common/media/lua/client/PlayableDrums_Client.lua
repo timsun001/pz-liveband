@@ -1,7 +1,5 @@
-require "ISUI/ISWorldObjectContextMenu"
-require "TimedActions/WalkToTimedAction"
 require "TimedActions/ISPlayDrumAction"
-require "Util/AdjacentFreeTileFinder"
+require "ISUI/ISDrumKitUI"
 
 PlayableDrums = PlayableDrums or {}
 
@@ -18,11 +16,8 @@ PlayableDrums.SoundNames = PlayableDrums.SoundNames or {
     hat = "PlayableDrums_Hat",
 }
 
-local DRUM_LABELS = {
-    kick = "ContextMenu_PlayableDrums_PlayKick",
-    tom = "ContextMenu_PlayableDrums_PlayTom",
-    snare = "ContextMenu_PlayableDrums_PlaySnare",
-}
+local INTERACTION_RADIUS = 3
+local SESSION_RADIUS_SQUARED = 25
 
 function PlayableDrums.registerDrumSprite(spriteName, drumKind)
     if spriteName and PlayableDrums.SoundNames[drumKind] then
@@ -75,110 +70,182 @@ function PlayableDrums.playBeat(character, square, soundKind)
     end
 end
 
-function PlayableDrums.onPlay(player, drum, drumKind, patternName)
-    if not player or not drum or not PlayableDrums.getHeldDrumstick(player) then
-        return
-    end
-
-    local drumSquare = drum:getSquare()
-    if not drumSquare then
-        return
-    end
-
-    if not AdjacentFreeTileFinder.isTileOrAdjacent(player:getCurrentSquare(), drumSquare) then
-        local adjacent = AdjacentFreeTileFinder.Find(drumSquare, player)
-        if not adjacent then
-            player:Say(getText("ContextMenu_PlayableDrums_NoPath"))
-            return
-        end
-        ISTimedActionQueue.add(ISWalkToTimedAction:new(player, adjacent))
-    end
-
-    ISTimedActionQueue.add(ISPlayDrumAction:new(player, drum, drumKind, patternName))
+local function objectDrumKind(object)
+    local sprite = object and object:getSprite()
+    local spriteName = sprite and sprite:getName()
+    return spriteName and PlayableDrums.DrumSprites[spriteName] or nil
 end
 
-local function addPatternMenu(context, player, drum, drumKind)
-    local root = context:addOption(getText(DRUM_LABELS[drumKind]), nil, nil)
-    local submenu = ISContextMenu:getNew(context)
-    context:addSubMenu(root, submenu)
-
-    submenu:addOption(
-        getText("ContextMenu_PlayableDrums_SingleHit"),
-        player,
-        PlayableDrums.onPlay,
-        drum,
-        drumKind,
-        "single"
-    )
-    submenu:addOption(
-        getText("ContextMenu_PlayableDrums_BasicBeat"),
-        player,
-        PlayableDrums.onPlay,
-        drum,
-        drumKind,
-        "basic"
-    )
-    submenu:addOption(
-        getText("ContextMenu_PlayableDrums_RockBeat"),
-        player,
-        PlayableDrums.onPlay,
-        drum,
-        drumKind,
-        "rock"
-    )
-    submenu:addOption(
-        getText("ContextMenu_PlayableDrums_Fill"),
-        player,
-        PlayableDrums.onPlay,
-        drum,
-        drumKind,
-        "fill"
-    )
-end
-
-function PlayableDrums.onFillWorldObjectContextMenu(playerNum, context, worldObjects, test)
-    if test then
-        return false
+function PlayableDrums.findNearbyDrumKit(player, radius)
+    local playerSquare = player and player:getCurrentSquare()
+    if not playerSquare then
+        return nil
     end
 
-    local player = getSpecificPlayer(playerNum)
-    if not player then
-        return
-    end
+    radius = radius or INTERACTION_RADIUS
+    local px = playerSquare:getX()
+    local py = playerSquare:getY()
+    local pz = playerSquare:getZ()
+    local kit = { objects = {}, distanceByKind = {} }
 
-    local seen = {}
-    local hasStick = PlayableDrums.getHeldDrumstick(player) ~= nil
-
-    for _, worldObject in ipairs(worldObjects) do
-        local square = worldObject:getSquare()
-        if square then
-            for index = 0, square:getObjects():size() - 1 do
-                local object = square:getObjects():get(index)
-                local sprite = object:getSprite()
-                if sprite then
-                    local spriteName = sprite:getName()
-                    if spriteName then
-                        local drumKind = PlayableDrums.DrumSprites[spriteName]
-                        local objectKey = tostring(square:getX()) .. ":" .. tostring(square:getY()) .. ":" .. spriteName
-
-                        if drumKind and not seen[objectKey] then
-                            seen[objectKey] = true
-                            if hasStick then
-                                addPatternMenu(context, player, object, drumKind)
-                            else
-                                local option = context:addOption(
-                                    getText("ContextMenu_PlayableDrums_NeedStick"),
-                                    nil,
-                                    nil
-                                )
-                                option.notAvailable = true
-                            end
+    for x = px - radius, px + radius do
+        for y = py - radius, py + radius do
+            local distanceSquared = (px - x) * (px - x) + (py - y) * (py - y)
+            if distanceSquared <= radius * radius then
+                local square = getCell():getGridSquare(x, y, pz)
+                if square then
+                    for index = 0, square:getObjects():size() - 1 do
+                        local object = square:getObjects():get(index)
+                        local drumKind = objectDrumKind(object)
+                        if drumKind and (not kit.distanceByKind[drumKind]
+                                or distanceSquared < kit.distanceByKind[drumKind]) then
+                            kit.objects[drumKind] = object
+                            kit.distanceByKind[drumKind] = distanceSquared
+                        end
+                        if drumKind and (not kit.anchorDistance or distanceSquared < kit.anchorDistance) then
+                            kit.anchor = object
+                            kit.anchorKind = drumKind
+                            kit.anchorDistance = distanceSquared
                         end
                     end
                 end
             end
         end
     end
+
+    return kit.anchor and kit or nil
+end
+
+function PlayableDrums.isKitValid(player, kit)
+    if not player or not kit or not kit.anchor or kit.anchor:getObjectIndex() == -1 then
+        return false
+    end
+
+    local playerSquare = player:getCurrentSquare()
+    local drumSquare = kit.anchor:getSquare()
+    if not playerSquare or not drumSquare or playerSquare:getZ() ~= drumSquare:getZ() then
+        return false
+    end
+
+    local dx = playerSquare:getX() - drumSquare:getX()
+    local dy = playerSquare:getY() - drumSquare:getY()
+    return dx * dx + dy * dy <= SESSION_RADIUS_SQUARED
+end
+
+function PlayableDrums.queuePattern(player, kit, drumKind, patternName)
+    if not PlayableDrums.getHeldDrumstick(player) or not PlayableDrums.isKitValid(player, kit) then
+        return nil
+    end
+
+    local drum = kit.objects[drumKind] or kit.anchor
+    local action = ISPlayDrumAction:new(player, drum, drumKind, patternName)
+    ISTimedActionQueue.add(action)
+    return action
+end
+
+function PlayableDrums.playManualHit(player, kit, drumKind)
+    if not PlayableDrums.getHeldDrumstick(player) or not PlayableDrums.isKitValid(player, kit) then
+        return nil
+    end
+
+    local drum = kit.objects[drumKind] or kit.anchor
+
+    -- Manual input is an instrument control, so the note must not wait behind
+    -- a timed-action animation. Emit it immediately; use a short, silent
+    -- action only to keep the visible striking motion on the character.
+    PlayableDrums.playBeat(player, drum:getSquare(), drumKind)
+    if player:hasTimedActions() then
+        return nil
+    end
+
+    local action = ISPlayDrumAction:new(player, drum, drumKind, "manualVisual")
+    ISTimedActionQueue.add(action)
+    return action
+end
+
+function PlayableDrums.isAutoPlaying(player)
+    return PlayableDrums.autoSession and PlayableDrums.autoSession.player == player
+end
+
+function PlayableDrums.stopAuto(player)
+    local session = PlayableDrums.autoSession
+    if not session or (player and session.player ~= player) then
+        return
+    end
+
+    PlayableDrums.autoSession = nil
+    if session.currentAction and ISTimedActionQueue.hasAction(session.currentAction) then
+        ISTimedActionQueue.clear(session.player)
+    end
+end
+
+function PlayableDrums.startAuto(player, kit, patternName)
+    PlayableDrums.stopAuto(player)
+    PlayableDrums.autoSession = {
+        player = player,
+        kit = kit,
+        patternName = patternName,
+        currentAction = nil,
+    }
+end
+
+function PlayableDrums.onPlayerUpdate(player)
+    local session = PlayableDrums.autoSession
+    if not session or session.player ~= player then
+        return
+    end
+
+    if not PlayableDrums.getHeldDrumstick(player) or not PlayableDrums.isKitValid(player, session.kit) then
+        PlayableDrums.stopAuto(player)
+        if PlayableDrums.activeUI then
+            PlayableDrums.activeUI:close()
+        end
+        return
+    end
+
+    if not session.currentAction or not ISTimedActionQueue.hasAction(session.currentAction) then
+        if not player:hasTimedActions() then
+            session.currentAction = PlayableDrums.queuePattern(
+                player,
+                session.kit,
+                session.kit.anchorKind,
+                session.patternName
+            )
+        end
+    end
+end
+
+PlayableDrums.sawContextKey = false
+
+function PlayableDrums.onKeyStartPressed(key)
+    if getCore():isKey("Interact", key) then
+        PlayableDrums.sawContextKey = false
+    end
+end
+
+function PlayableDrums.onContextKey(player, timePressedContext)
+    if PlayableDrums.sawContextKey then
+        return
+    end
+    PlayableDrums.sawContextKey = true
+
+    if not player or player:isDead() or player:getVehicle() or player:hasTimedActions() then
+        return
+    end
+
+    local kit = PlayableDrums.findNearbyDrumKit(player, INTERACTION_RADIUS)
+    if not kit then
+        return
+    end
+    if not PlayableDrums.getHeldDrumstick(player) then
+        player:Say(getText("ContextMenu_PlayableDrums_NeedStick"))
+        return
+    end
+
+    if PlayableDrums.activeUI then
+        PlayableDrums.activeUI:close()
+    end
+    PlayableDrums.activeUI = ISDrumKitUI.open(player, kit)
 end
 
 function PlayableDrums.onServerCommand(module, command, args)
@@ -203,5 +270,15 @@ function PlayableDrums.onServerCommand(module, command, args)
     end
 end
 
-Events.OnFillWorldObjectContextMenu.Add(PlayableDrums.onFillWorldObjectContextMenu)
+function PlayableDrums.onGameStart()
+    -- B42 rebuilds the client event tables while joining/rejoining a server.
+    -- Register gameplay input only after that reload, matching vanilla's
+    -- CFarming_Interact implementation, so a physical E press reaches us.
+    PlayableDrums.sawContextKey = false
+    Events.OnKeyStartPressed.Add(PlayableDrums.onKeyStartPressed)
+    Events.OnContextKey.Add(PlayableDrums.onContextKey)
+    Events.OnPlayerUpdate.Add(PlayableDrums.onPlayerUpdate)
+end
+
 Events.OnServerCommand.Add(PlayableDrums.onServerCommand)
+Events.OnGameStart.Add(PlayableDrums.onGameStart)

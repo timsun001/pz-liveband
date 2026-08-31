@@ -1,0 +1,7 @@
+name=Playable Guitar - Test Environment
+id=PlayableGuitarTest
+author=Playable Guitar contributors
+modversion=1.0.0
+description=Development-only helper: grants and equips one server-authoritative acoustic guitar and verifies real performances.
+require=PlayableGuitar
+versionMin=42.20.0

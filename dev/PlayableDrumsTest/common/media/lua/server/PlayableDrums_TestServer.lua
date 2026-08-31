@@ -25,7 +25,7 @@ local VERIFIED_DRUM_SPRITES = {
     recreational_01_69 = true,
 }
 
-local beatVerifiedByPlayer = {}
+local beatCountByPlayer = {}
 
 local function squareHasSprite(square, spriteName)
     if not square then
@@ -101,18 +101,18 @@ local function verifyRealBeat(player, args)
     end
 
     local playerId = tostring(player:getOnlineID())
-    if beatVerifiedByPlayer[playerId] then
-        return
-    end
-    beatVerifiedByPlayer[playerId] = true
+    local beatCount = (beatCountByPlayer[playerId] or 0) + 1
+    beatCountByPlayer[playerId] = beatCount
     sendServerCommand(player, "PlayableDrumsTest", "beatVerified", {
         sound = args.sound,
         x = x,
         y = y,
         z = z,
+        count = beatCount,
     })
-    print("[PlayableDrumsTest][REAL][PASS] Server independently verified accepted beat from "
-        .. tostring(player:getUsername()) .. ".")
+    print("[PlayableDrumsTest][REAL] Server independently verified beat #"
+        .. tostring(beatCount) .. " from " .. tostring(player:getUsername())
+        .. " (" .. tostring(args.sound) .. ").")
 end
 
 local function spawnDrumsAuthoritatively(player)

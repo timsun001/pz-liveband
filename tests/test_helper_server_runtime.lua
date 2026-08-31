@@ -93,6 +93,14 @@ local player = {
     setGodMod = function(self, value) self.god = value end,
     setGhostMode = function(self, value) self.ghost = value end,
     getUsername = function() return "tester" end,
+    getPrimaryHandItem = function()
+        return { getFullType = function() return "Base.Drumstick" end }
+    end,
+    getSecondaryHandItem = function() return nil end,
+    getOnlineID = function() return 42 end,
+    getX = function() return 102 end,
+    getY = function() return 200 end,
+    getZ = function() return 0 end,
 }
 
 dofile("dev/PlayableDrumsTest/common/media/lua/server/PlayableDrums_TestServer.lua")
@@ -121,5 +129,15 @@ assertEqual(#serverCommands, 2, "repeated setup is acknowledged")
 for _, square in pairs(squares) do
     assertEqual(#square.objects, 1, "repeated setup spawns no duplicate drums")
 end
+
+PlayableDrumsTestServer.onClientCommand("PlayableDrums", "playBeat", player, {
+    sound = "PlayableDrums_Kick", x = 102, y = 200, z = 0,
+})
+PlayableDrumsTestServer.onClientCommand("PlayableDrums", "playBeat", player, {
+    sound = "PlayableDrums_Snare", x = 102, y = 200, z = 0,
+})
+assertEqual(#serverCommands, 4, "every real beat receives a verification response")
+assertEqual(serverCommands[3].args.count, 1, "first verified beat count")
+assertEqual(serverCommands[4].args.count, 2, "second verified beat count")
 
 print("PlayableDrumsTest server authority tests passed")

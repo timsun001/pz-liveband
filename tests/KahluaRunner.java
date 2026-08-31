@@ -44,8 +44,12 @@ public final class KahluaRunner {
                     }
                     Object callFrame = invocationArgs[0];
                     String filename = String.valueOf(callFrameClass.getMethod("get", int.class).invoke(callFrame, 0));
-                    try (FileReader nestedReader = new FileReader(filename)) {
-                        Object nestedClosure = load.invoke(null, nestedReader, filename, environment);
+                    Path nestedPath = Path.of(filename);
+                    if (!nestedPath.isAbsolute()) {
+                        nestedPath = script.getParent().getParent().resolve(nestedPath).normalize();
+                    }
+                    try (FileReader nestedReader = new FileReader(nestedPath.toFile())) {
+                        Object nestedClosure = load.invoke(null, nestedReader, nestedPath.toString(), environment);
                         directCall.invoke(thread, nestedClosure, new Object[0]);
                     }
                     return 0;
