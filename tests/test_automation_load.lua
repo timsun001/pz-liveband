@@ -2,6 +2,7 @@ local handlers = {}
 
 Events = {
     OnFETick = { Add = function(fn) handlers.frontend = fn end },
+    OnPreUIDraw = { Add = function(fn) handlers.preUIDraw = fn end },
     OnPlayerUpdate = { Add = function(fn) handlers.player = fn end },
     OnServerCommand = { Add = function(fn) handlers.server = fn end },
     OnGameTimeLoaded = { Add = function(fn) handlers.gameTime = fn end },
@@ -29,6 +30,10 @@ end
 
 function require()
     return true
+end
+
+function getCore()
+    return { getDebug = function() return true end }
 end
 
 dofile("dev/PlayableDrumsTest/common/media/lua/client/PlayableDrums_TestAutomation.lua")
@@ -79,4 +84,16 @@ end
 handlers.gameTime()
 assert(loadingState.forceDone == true, "loading-state continuation was not armed")
 
-print("PlayableDrumsTest real-game automation load test passed")
+handlers = {}
+loadingState.forceDone = false
+dofile("dev/PlayableGuitarTest/common/media/lua/client/PlayableGuitar_TestAutomation.lua")
+
+assert(type(handlers.frontend) == "function", "guitar frontend automation handler not registered")
+assert(type(handlers.preUIDraw) == "function", "guitar pre-UI automation handler not registered")
+assert(type(handlers.player) == "function", "guitar player automation handler not registered")
+assert(type(handlers.server) == "function", "guitar server automation handler not registered")
+assert(type(handlers.gameTime) == "function", "guitar game-time automation handler not registered")
+handlers.gameTime()
+assert(loadingState.forceDone == true, "guitar loading-state continuation was not armed")
+
+print("PlayableDrumsTest and PlayableGuitarTest real-game automation load tests passed")

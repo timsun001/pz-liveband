@@ -1,0 +1,17 @@
+LOG  : Lua          f:0> [PlayableGuitarTest][REAL] Auto-connecting to 127.0.0.1:17261 as guitarverify001 (password length 12).
+LOG  : Lua          f:0 st:0> [PlayableGuitarTest][REAL] Armed loading-state continuation.
+LOG  : Lua          f:367 st:38,544,660> [PlayableGuitarTest][REAL][PASS] Initial two-handed equip completed through the vanilla action path.
+LOG  : Lua          f:432 st:38,545,743> [PlayableGuitarTest][REAL][PASS] Vanilla unequip cleared the guitar from both hands.
+LOG  : Lua          f:792 st:38,551,743> [PlayableGuitarTest][REAL][PASS] Guitar stayed unequipped beyond the helper retry window.
+LOG  : Lua          f:859 st:38,552,860> [PlayableGuitarTest][REAL][PASS] Manual two-handed re-equip completed with the replicated object.
+LOG  : Lua          f:859 st:38,552,861> [PlayableGuitarTest][REAL][PASS] E interaction opened the guitar interface.
+LOG  : Lua          f:883 st:38,553,260> [PlayableGuitarTest][REAL][PASS] C major I, ii, and vii° functions were server-verified with a visible action.
+LOG  : Lua          f:907 st:38,553,660> [PlayableGuitarTest][REAL][PASS] Changing to G major transposed functional V to a server-verified D chord.
+LOG  : Lua          f:931 st:38,554,060> [PlayableGuitarTest][REAL][PASS] Single-note mode server-verified both C4 and B4 endpoints.
+LOG  : Lua          f:955 st:38,554,460> [PlayableGuitarTest][REAL][PASS] Two C4 notes six ticks apart were independently server-verified.
+LOG  : Lua          f:955 st:38,554,460> [PlayableGuitarTest][REAL][PASS] First guitar session passed; requesting a clean reconnect.
+LOG  : Lua          f:0> [PlayableGuitarTest][REAL] Auto-connecting to 127.0.0.1:17261 as guitarverify001 (password length 12).
+LOG  : Lua          f:0 st:0> [PlayableGuitarTest][REAL] Armed loading-state continuation.
+LOG  : Lua          f:304 st:38,575,246> [PlayableGuitarTest][REAL][PASS] Reconnect restored one authoritative guitar without a duplicate grant.
+LOG  : Lua          f:664 st:38,581,244> [PlayableGuitarTest][REAL][PASS] Reconnect remained stable for 360 ticks; full guitar cycle passed.
+LOG  : Lua          f:664 st:38,581,246> [PlayableGuitarTest][REAL] Evidence hold: G-major functional chord UI is open.

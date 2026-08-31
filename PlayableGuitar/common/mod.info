@@ -1,0 +1,6 @@
+name=Playable Guitar
+id=PlayableGuitar
+author=Playable Guitar contributors
+modversion=1.0.0
+description=Play functional chords in any major key or chromatic single notes on vanilla guitars.
+versionMin=42.20.0

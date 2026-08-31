@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 import wave
 from pathlib import Path
@@ -140,7 +141,11 @@ def main() -> int:
             fail(f"missing or suspiciously small packaged audio: {packaged}")
 
     print("OK: PlayableDrums structure, translations, recipe, Lua blocks, and audio passed.")
-    return 0
+    return subprocess.run(
+        [sys.executable, str(ROOT / "tools/validate_guitar.py")],
+        cwd=ROOT,
+        check=False,
+    ).returncode
 
 
 if __name__ == "__main__":

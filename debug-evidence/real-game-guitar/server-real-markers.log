@@ -1,0 +1,10 @@
+LOG  : Lua          f:57 st:38,543,580> [PlayableGuitarTest] Granted authoritative setup to guitarverify001.
+LOG  : Lua          f:150 st:38,552,884> [PlayableGuitarTest][REAL] Server independently verified performance #1 from guitarverify001 (c:0:1).
+LOG  : Lua          f:150 st:38,552,889> [PlayableGuitarTest][REAL] Server independently verified performance #2 from guitarverify001 (c:0:2).
+LOG  : Lua          f:150 st:38,552,893> [PlayableGuitarTest][REAL] Server independently verified performance #3 from guitarverify001 (c:0:7).
+LOG  : Lua          f:154 st:38,553,273> [PlayableGuitarTest][REAL] Server independently verified performance #4 from guitarverify001 (c:7:5).
+LOG  : Lua          f:158 st:38,553,671> [PlayableGuitarTest][REAL] Server independently verified performance #5 from guitarverify001 (n:12).
+LOG  : Lua          f:158 st:38,553,671> [PlayableGuitarTest][REAL] Server independently verified performance #6 from guitarverify001 (n:23).
+LOG  : Lua          f:162 st:38,554,068> [PlayableGuitarTest][REAL] Server independently verified performance #7 from guitarverify001 (n:12).
+LOG  : Lua          f:163 st:38,554,175> [PlayableGuitarTest][REAL] Server independently verified performance #8 from guitarverify001 (n:12).
+LOG  : Lua          f:220 st:38,575,203> [PlayableGuitarTest] Granted authoritative setup to guitarverify001.

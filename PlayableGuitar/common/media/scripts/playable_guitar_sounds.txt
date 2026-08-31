@@ -1,0 +1,339 @@
+module PlayableGuitar
+{
+    sound PlayableGuitar_Note_C3
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/c3.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_Cs3
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/cs3.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_D3
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/d3.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_Ds3
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/ds3.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_E3
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/e3.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_F3
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/f3.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_Fs3
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/fs3.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_G3
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/g3.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_Gs3
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/gs3.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_A3
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/a3.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_As3
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/as3.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_B3
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/b3.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_C4
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/c4.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_Cs4
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/cs4.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_D4
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/d4.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_Ds4
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/ds4.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_E4
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/e4.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_F4
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/f4.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_Fs4
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/fs4.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_G4
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/g4.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_Gs4
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/gs4.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_A4
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/a4.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_As4
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/as4.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+    sound PlayableGuitar_Note_B4
+    {
+        category = EHE: Main,
+        loop = false,
+        is3D = true,
+        clip
+        {
+            file = media/sound/PlayableGuitar/b4.ogg,
+            distanceMax = 220,
+            reverbFactor = 0.08,
+            volume = 0.46,
+        }
+    }
+
+}

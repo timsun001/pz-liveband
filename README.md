@@ -1,6 +1,18 @@
-# Playable Drums for Project Zomboid B42.20
+# Playable Instruments for Project Zomboid B42.20
 
-这是一个面向《僵尸毁灭工程》Build 42.20 的小型模组。
+仓库包含两个面向《僵尸毁灭工程》Build 42.20 的独立乐器模组。
+
+## Playable Guitar
+
+- 双手装备原版木吉他、电吉他或电贝司，按游戏“互动”键（默认 `E`）打开演奏界面。
+- 功能和弦模式提供 12 个大调和 I、ii、iii、IV、V、vi、vii° 七个调内功能；切调后和弦名称与实际音高会一起转调。
+- 单音模式提供 C3–B4 两个八度的 24 个半音。
+- 和弦用数字键 `1`–`7`；单音用 `1`–`0`、`-`、`=`，并可切换八度。界面上的和弦/音符按钮也可直接点击。
+- 每次演奏都会立即发声、显示持琴动作、吸引僵尸，并通过服务器校验后同步给附近玩家。
+
+支持的原版物品为 `Base.GuitarAcoustic`、`Base.GuitarElectric` 和 `Base.GuitarElectricBass`。
+
+## Playable Drums
 
 - 用 `Base.TreeBranch2`（树枝）和任意带 `SharpKnife` 标签的刀雕刻两根原版鼓锤。
 - 手持 `Base.Drumstick` 靠近原版底鼓、通鼓或军鼓，按游戏的“互动”键（默认 `E`）打开鼓组界面。
@@ -11,12 +23,12 @@
 
 ## 安装
 
-将整个 `PlayableDrums` 文件夹复制到：
+按需将整个 `PlayableGuitar` 和/或 `PlayableDrums` 文件夹复制到：
 
 - Windows：`%UserProfile%\Zomboid\mods\`
 - macOS/Linux：`~/Zomboid/mods/`
 
-然后在主菜单的“模组”中启用 `Playable Drums`。Build 42 还需要在存档的“更多选项 → 模组”中为该存档启用它。
+然后在主菜单的“模组”中启用对应模组。Build 42 还需要在存档的“更多选项 → 模组”中为该存档启用它。
 
 ## 使用
 
@@ -50,4 +62,4 @@ PlayableDrums.registerDrumSprite("your_tileset_01_0", "tom")
 python3 tools/validate_mod.py
 ```
 
-该检查会验证模组目录、JSON、音频、配方关键字段和 Lua 文件的基本结构。最终仍建议在 B42.20 中以新存档和多人服务器各做一次实机验证。
+该检查会同时验证吉他与鼓模组的目录、JSON、音频、配方关键字段和 Lua 文件基本结构。吉他的 Kahlua 行为测试位于 `tests/test_guitar_*.lua`，实机测试伴随模组位于 `dev/PlayableGuitarTest`。

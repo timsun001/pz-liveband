@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Offline structure and asset validator for Playable Guitar."""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+import wave
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MOD = ROOT / "PlayableGuitar" / "common"
+TEST_MOD = ROOT / "dev" / "PlayableGuitarTest"
+NOTE_IDS = (
+    "c3", "cs3", "d3", "ds3", "e3", "f3",
+    "fs3", "g3", "gs3", "a3", "as3", "b3",
+    "c4", "cs4", "d4", "ds4", "e4", "f4",
+    "fs4", "g4", "gs4", "a4", "as4", "b4",
+)
+
+
+def fail(message: str) -> None:
+    print(f"FAIL: {message}")
+    raise SystemExit(1)
+
+
+def check_balanced_lua(path: Path) -> None:
+    text = path.read_text(encoding="utf-8")
+    scrubbed = re.sub(r"--\[\[.*?\]\]", "", text, flags=re.S)
+    scrubbed = re.sub(r"--[^\n]*", "", scrubbed)
+    scrubbed = re.sub(r'"(?:\\.|[^"\\])*"', '""', scrubbed)
+    pairs = {"(": ")", "[": "]", "{": "}"}
+    stack: list[tuple[str, int]] = []
+    for line_no, line in enumerate(scrubbed.splitlines(), 1):
+        for character in line:
+            if character in pairs:
+                stack.append((character, line_no))
+            elif character in pairs.values():
+                if not stack or pairs[stack[-1][0]] != character:
+                    fail(f"{path}: unmatched {character!r} on line {line_no}")
+                stack.pop()
+    if stack:
+        character, line_no = stack[-1]
+        fail(f"{path}: unmatched {character!r} opened on line {line_no}")
+
+
+def main() -> int:
+    required = (
+        MOD / "mod.info",
+        MOD / "media/scripts/playable_guitar_sounds.txt",
+        MOD / "media/lua/shared/PlayableGuitar_Theory.lua",
+        MOD / "media/lua/shared/TimedActions/ISPlayGuitarAction.lua",
+        MOD / "media/lua/client/PlayableGuitar_Client.lua",
+        MOD / "media/lua/client/ISUI/ISGuitarUI.lua",
+        MOD / "media/lua/server/PlayableGuitar_Server.lua",
+        TEST_MOD / "common/mod.info",
+        TEST_MOD / "common/media/lua/client/PlayableGuitar_TestEnvironment.lua",
+        TEST_MOD / "common/media/lua/client/PlayableGuitar_TestAutomation.lua",
+        TEST_MOD / "common/media/lua/server/PlayableGuitar_TestServer.lua",
+        TEST_MOD / "automation/PlayableGuitarTest_Automation.ini",
+    )
+    for path in required:
+        if not path.is_file():
+            fail(f"missing required file: {path}")
+
+    for path in (
+        MOD / "media/AnimSets",
+        MOD / "media/actiongroups",
+        ROOT / "PlayableGuitar/42.0/media/AnimSets",
+        ROOT / "PlayableGuitar/42.0/media/actiongroups",
+        TEST_MOD / "common/media/AnimSets",
+        TEST_MOD / "common/media/actiongroups",
+        TEST_MOD / "42.0/media/AnimSets",
+        TEST_MOD / "42.0/media/actiongroups",
+    ):
+        if not path.is_dir():
+            fail(f"missing compatibility directory: {path}")
+
+    info = (MOD / "mod.info").read_text(encoding="utf-8")
+    for field in ("id=PlayableGuitar", "modversion=1.0.0", "versionMin=42.20.0"):
+        if field not in info:
+            fail(f"mod.info is missing {field!r}")
+
+    for path in (MOD / "media/lua/shared/Translate").glob("*/*.json"):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            fail(f"invalid UTF-8 JSON in {path}: {exc}")
+        if not isinstance(payload, dict) or not payload:
+            fail(f"translation must be a non-empty object: {path}")
+
+    for path in (MOD / "media/lua").rglob("*.lua"):
+        check_balanced_lua(path)
+
+    theory = (MOD / "media/lua/shared/PlayableGuitar_Theory.lua").read_text(encoding="utf-8")
+    for token in ("FunctionNames", "MAJOR_SCALE", "getChord", "resolvePerformance"):
+        if token not in theory:
+            fail(f"functional harmony engine is missing {token!r}")
+
+    client = (MOD / "media/lua/client/PlayableGuitar_Client.lua").read_text(encoding="utf-8")
+    for token in (
+        'Events.OnGameStart.Add(PlayableGuitar.onGameStart)',
+        'Events.OnContextKey.Add(PlayableGuitar.onContextKey)',
+        'ISGuitarUI.open(player)',
+        'sendClientCommand(player, "PlayableGuitar", "playPerformance"',
+    ):
+        if token not in client:
+            fail(f"guitar client is missing {token!r}")
+
+    action = (MOD / "media/lua/shared/TimedActions/ISPlayGuitarAction.lua").read_text(encoding="utf-8")
+    for token in ('setActionAnim("Loot")', "setOverrideHandModels(guitar, guitar"):
+        if token not in action:
+            fail(f"visible guitar action is missing {token!r}")
+
+    ui = (MOD / "media/lua/client/ISUI/ISGuitarUI.lua").read_text(encoding="utf-8")
+    for token in (
+        '"CHORD_MODE"', '"NOTE_MODE"', "Keyboard.KEY_1", "Keyboard.KEY_EQUALS",
+        "keySelector", "octaveSelector",
+    ):
+        if token not in ui:
+            fail(f"guitar UI is missing {token!r}")
+
+    server = (MOD / "media/lua/server/PlayableGuitar_Server.lua").read_text(encoding="utf-8")
+    for token in ("hasHeldGuitar", "resolvePerformance", "isRateLimited", "addSound"):
+        if token not in server:
+            fail(f"server validation is missing {token!r}")
+
+    sounds = (MOD / "media/scripts/playable_guitar_sounds.txt").read_text(encoding="utf-8")
+    for note_id in NOTE_IDS:
+        source = ROOT / "build/guitar-audio-source" / f"{note_id}.wav"
+        packaged = MOD / "media/sound/PlayableGuitar" / f"{note_id}.ogg"
+        if not source.is_file():
+            fail(f"missing generated guitar source: {source}")
+        with wave.open(str(source), "rb") as audio:
+            if audio.getnchannels() != 1 or audio.getsampwidth() != 2:
+                fail(f"guitar source must be mono 16-bit PCM: {source}")
+            if audio.getframerate() != 44_100:
+                fail(f"guitar source must be 44.1 kHz: {source}")
+        if not packaged.is_file() or packaged.stat().st_size < 5_000:
+            fail(f"missing or suspiciously small guitar Ogg: {packaged}")
+        if packaged.read_bytes()[:4] != b"OggS":
+            fail(f"invalid Ogg header: {packaged}")
+        if f"media/sound/PlayableGuitar/{note_id}.ogg" not in sounds:
+            fail(f"sound script does not reference {note_id}.ogg")
+
+    print("OK: PlayableGuitar structure, theory, UI, networking, Lua blocks, and audio passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
