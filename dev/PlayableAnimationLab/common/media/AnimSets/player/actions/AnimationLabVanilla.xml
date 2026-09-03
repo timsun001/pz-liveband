@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode>
+	<m_Name>AnimationLabVanilla</m_Name>
+	<m_AnimName>Bob_IdleCraftWeapon2H</m_AnimName>
+	<m_BlendTime>0.05</m_BlendTime>
+	<m_Looped>true</m_Looped>
+	<m_SpeedScale>AnimationLabSpeed</m_SpeedScale>
+	<m_Conditions><m_Name>PerformingAction</m_Name><m_Type>STRING</m_Type><m_Value>AnimationLabVanilla</m_Value></m_Conditions>
+</animNode>

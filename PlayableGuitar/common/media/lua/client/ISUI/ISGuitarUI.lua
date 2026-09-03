@@ -167,7 +167,7 @@ function ISGuitarUI:onOctaveChanged(combo)
 end
 
 function ISGuitarUI:isKeyConsumed(key)
-    if key == Keyboard.KEY_ESCAPE or getCore():isKey("Interact", key) then
+    if key == Keyboard.KEY_ESCAPE or PlayableGuitar.isOpenKey(key) then
         return true
     end
     local index = PERFORMANCE_KEYS[key]
@@ -178,7 +178,7 @@ function ISGuitarUI:isKeyConsumed(key)
 end
 
 function ISGuitarUI:onKeyPress(key)
-    if key == Keyboard.KEY_ESCAPE or getCore():isKey("Interact", key) then
+    if key == Keyboard.KEY_ESCAPE or PlayableGuitar.isOpenKey(key) then
         self:close()
         return
     end
@@ -219,7 +219,8 @@ function ISGuitarUI:prerender()
         )
     end
     self:drawText(
-        getText("UI_PlayableGuitar_KeyboardHelp"), 20, self.height - 72,
+        getText("UI_PlayableGuitar_KeyboardHelp", PlayableGuitar.getShortcutName()),
+        20, self.height - 72,
         0.75, 0.82, 0.9, 1, UIFont.Small
     )
 end
@@ -227,6 +228,10 @@ end
 function ISGuitarUI:close()
     if PlayableGuitar.activeUI == self then
         PlayableGuitar.activeUI = nil
+    end
+    if self.performanceAction then
+        PlayableGuitar.stopPerformanceSession(self.performanceAction)
+        self.performanceAction = nil
     end
     self:setVisible(false)
     self:removeFromUIManager()

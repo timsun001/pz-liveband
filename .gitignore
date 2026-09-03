@@ -1,1 +1,8 @@
-/build/instrument-audio-source/
+artifacts/
+build/guitar-pose-math-report.json
+build/instrument-audio-source/
+dev/PlayableAnimationLab/common/media/anims_X/Bob/PG_*.x
+tests/*.class
+third_party/
+__pycache__/
+*.pyc

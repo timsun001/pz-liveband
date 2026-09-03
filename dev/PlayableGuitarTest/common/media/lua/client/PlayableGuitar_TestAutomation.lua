@@ -244,14 +244,13 @@ function PlayableGuitarTestAutomation.onPlayerUpdate(player)
                 return
             end
             pass("Manual two-handed re-equip completed with the replicated object.")
-            PlayableGuitar.sawContextKey = false
             PlayableGuitar.onContextKey(player, 0)
             local ui = PlayableGuitar.activeUI
             if not ui then
-                fail("E interaction did not open the guitar interface.")
+                fail("Instrument shortcut path did not open the guitar interface.")
                 return
             end
-            pass("E interaction opened the guitar interface.")
+            pass("Instrument shortcut path opened the guitar interface.")
             PlayableGuitarTestAutomation.performanceCount = 0
             PlayableGuitarTestAutomation.performancesSeen = {}
             PlayableGuitarTestAutomation.instrumentIndex = 1
@@ -276,11 +275,10 @@ function PlayableGuitarTestAutomation.onPlayerUpdate(player)
                 fail("Equipped " .. tostring(case.fullType) .. " is not the replicated inventory object.")
                 return
             end
-            PlayableGuitar.sawContextKey = false
             PlayableGuitar.onContextKey(player, 0)
             local ui = PlayableGuitar.activeUI
             if not ui or ui.definition.id ~= case.id then
-                fail("E did not open the correct UI for " .. tostring(case.fullType) .. ".")
+                fail("Shortcut did not open the correct UI for " .. tostring(case.fullType) .. ".")
                 return
             end
             if case.polyphonic then
@@ -318,7 +316,8 @@ function PlayableGuitarTestAutomation.onPlayerUpdate(player)
 
     if state == WAIT_INSTRUMENT_ENDPOINTS then
         local case = TEST_CASES[PlayableGuitarTestAutomation.instrumentIndex]
-        if player:getVariableString("PerformingAction") == "Loot" then
+        local definition = PlayableGuitarInstruments.getById(case.id)
+        if definition and player:getVariableString("PerformingAction") == definition.actionAnim then
             PlayableGuitarTestAutomation.animationSeen = true
         end
         local seen = PlayableGuitarTestAutomation.performancesSeen
@@ -375,7 +374,7 @@ function PlayableGuitarTestAutomation.onPlayerUpdate(player)
     end
 
     if state == WAIT_CHORDS then
-        if player:getVariableString("PerformingAction") == "Loot" then
+        if player:getVariableString("PerformingAction") == "PlayGuitar" then
             PlayableGuitarTestAutomation.animationSeen = true
         end
         local seen = PlayableGuitarTestAutomation.performancesSeen

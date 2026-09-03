@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode>
+	<m_Name>PlayGuitar</m_Name>
+	<m_AnimName>PlayableGuitar_PlayGuitar</m_AnimName>
+	<m_BlendTime>0.05</m_BlendTime>
+	<m_Looped>true</m_Looped>
+	<m_SpeedScale>GuitarAnimSpeed</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions x_name="6a87112e-c9f6-4c9d-9adb-89e67b41f7d6">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>PlayGuitar</m_Value>
+	</m_Conditions>
+	<m_SubStateBoneWeights>
+		<boneName>Dummy01</boneName>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Translation_Data</boneName>
+	</m_SubStateBoneWeights>
+</animNode>

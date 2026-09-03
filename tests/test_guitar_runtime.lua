@@ -17,8 +17,13 @@ Events = {
     OnClientCommand = event(),
     OnKeyStartPressed = event(),
     OnContextKey = event(),
+    OnFillInventoryObjectContextMenu = event(),
+    OnFillWorldObjectContextMenu = event(),
     OnGameStart = event(),
 }
+
+Keyboard = { KEY_NONE = 0, KEY_K = 37 }
+keyBinding = {}
 
 local moduleLoaders = {}
 function require(name)
@@ -47,6 +52,11 @@ function ISBaseTimedAction:setOverrideHandModels(primary, secondary)
     self.primaryModel = primary
     self.secondaryModel = secondary
 end
+function ISBaseTimedAction:setOverrideHandModelsString(primary, secondary)
+    self.primaryModelString = primary
+    self.secondaryModelString = secondary
+end
+function ISBaseTimedAction:forceStop() self.forcedStop = true end
 
 dofile("PlayableGuitar/common/media/lua/shared/PlayableGuitar_Theory.lua")
 moduleLoaders["PlayableGuitar_Theory"] = function() return PlayableGuitarTheory end
@@ -91,11 +101,14 @@ local localPlayer = {
     getVehicle = function() return nil end,
     hasTimedActions = function(self) return self.busy or false end,
     isTimedActionInstant = function() return false end,
+    setVariable = function(self, key, value) self.variables[key] = value end,
+    clearVariable = function(self, key) self.variables[key] = nil end,
     getOnlineID = function() return 1 end,
     getX = function() return 10 end,
     getY = function() return 20 end,
     getZ = function() return 0 end,
 }
+localPlayer.variables = {}
 
 local openedUI = nil
 ISGuitarUI = {
@@ -112,9 +125,17 @@ local emitter = {
     end,
 }
 function getWorld() return { getFreeEmitter = function() return emitter end } end
-function getCore()
-    return { isKey = function(_, name, key) return name == "Interact" and key == 18 end }
-end
+local core = {
+    isKey = function(_, name, key)
+        return name == "Play Instrument" and key == Keyboard.KEY_K
+    end,
+    getKey = function(_, name)
+        return name == "Play Instrument" and Keyboard.KEY_K or Keyboard.KEY_NONE
+    end,
+}
+function getCore() return core end
+function getKeyName(key) return key == Keyboard.KEY_K and "K" or "NONE" end
+function getText(key, value) return value and (key .. " [" .. value .. "]") or key end
 
 local clientMode = false
 function isClient() return clientMode end
@@ -132,6 +153,9 @@ ISTimedActionQueue = {
     add = function(action) table.insert(ISTimedActionQueue.queued, action) end,
 }
 
+local now = 1000
+function getTimestampMs() return now end
+
 local cellSquares = { ["10:20:0"] = currentSquare }
 function getCell()
     return { getGridSquare = function(_, x, y, z)
@@ -142,16 +166,36 @@ end
 dofile("PlayableGuitar/common/media/lua/client/PlayableGuitar_Client.lua")
 
 assertEqual(#Events.OnGameStart.handlers, 1, "input registration deferred")
+assertEqual(keyBinding[2].value, "Play Instrument", "instrument binding registered")
+assertEqual(keyBinding[2].key, Keyboard.KEY_K, "instrument binding defaults to unused K")
 Events.OnGameStart.handlers[1]()
-assertEqual(#Events.OnContextKey.handlers, 1, "context key registered")
+assertEqual(#Events.OnKeyStartPressed.handlers, 1, "instrument shortcut registered")
+assertEqual(#Events.OnContextKey.handlers, 0, "vanilla Interact/E is not intercepted")
+assertEqual(#Events.OnFillInventoryObjectContextMenu.handlers, 1, "inventory menu registered")
+assertEqual(#Events.OnFillWorldObjectContextMenu.handlers, 1, "world menu registered")
 
-PlayableGuitar.sawContextKey = false
-PlayableGuitar.onContextKey(localPlayer, 0)
-assertEqual(openedUI, nil, "E requires held guitar")
+function getSpecificPlayer() return localPlayer end
+PlayableGuitar.onKeyStartPressed(18)
+assertEqual(openedUI, nil, "E no longer opens instrument UI")
 localPlayer.primary = guitar
-PlayableGuitar.sawContextKey = false
-PlayableGuitar.onContextKey(localPlayer, 0)
-assertEqual(openedUI.player, localPlayer, "E opens guitar UI")
+PlayableGuitar.onKeyStartPressed(Keyboard.KEY_K)
+assertEqual(openedUI.player, localPlayer, "K opens guitar UI")
+assertEqual(#ISTimedActionQueue.queued, 1, "K queues a persistent performance action")
+local sessionAction = PlayableGuitar.performanceAction
+assertEqual(sessionAction.maxTime, -1, "performance action remains active while UI is open")
+assertEqual(sessionAction:isValid(), true, "performance session stays valid without a note payload")
+sessionAction:start()
+assertEqual(localPlayer.variables.GuitarAnimSpeed, 0.0, "K enters the frozen ready frame")
+
+local inventoryContext = { options = {} }
+function inventoryContext:addOption(title, target, callback, playerNum)
+    local option = { title = title, target = target, callback = callback, playerNum = playerNum }
+    table.insert(self.options, option)
+    return option
+end
+Events.OnFillInventoryObjectContextMenu.handlers[1](0, inventoryContext, { guitar })
+assertEqual(#inventoryContext.options, 1, "instrument inventory menu added")
+assertEqual(inventoryContext.options[1].title, "ContextMenu_PlayableGuitar_Play [K]", "menu shows shortcut")
 
 local cMajor = PlayableGuitarTheory.getChord(0, 1)
 assertEqual(cMajor.functionalName, "I", "tonic function")
@@ -175,12 +219,22 @@ assertEqual(playedSounds[2].sound, "PlayableGuitar_Note_E3", "chord third sound"
 assertEqual(playedSounds[3].sound, "PlayableGuitar_Note_G3", "chord fifth sound")
 assertEqual(clientCommands[1].args.performance, "c:0:1", "chord command uses functional identity")
 assertEqual(clientCommands[1].args.instrument, "acoustic_guitar", "command includes held instrument identity")
-assertEqual(action.maxTime, 14, "short visual action duration")
+assertEqual(action, sessionAction, "playing reuses the persistent performance action")
+assertEqual(localPlayer.variables.GuitarAnimSpeed, 1.0, "playing resumes the animation")
+now = 1999
+sessionAction:update()
+assertEqual(localPlayer.variables.GuitarAnimSpeed, 1.0, "animation keeps running for one second")
+now = 2000
+sessionAction:update()
+assertEqual(localPlayer.variables.GuitarAnimSpeed, 0.0, "animation freezes after one idle second")
 
-action:start()
-assertEqual(action.animation, "Loot", "guitar action has visible animation")
-assertEqual(action.primaryModel, guitar, "primary guitar model preserved")
-assertEqual(action.secondaryModel, guitar, "two-handed guitar model preserved")
+assertEqual(action.animation, "PlayGuitar", "guitar uses custom standing performance animation")
+assertEqual(action.primaryModelString, nil, "release guitar leaves the primary prop slot empty")
+assertEqual(action.secondaryModelString, "PlayableGuitar_Acoustic_Play",
+    "release guitar uses the PZ-verified R0 secondary-hand model")
+assertEqual(PlayableGuitarInstruments.getById("violin").actionAnim, "CraftWeapon1H", "violin pose mapped")
+assertEqual(PlayableGuitarInstruments.getById("flute").actionAnim, "BlowGlass", "wind pose mapped")
+assertEqual(PlayableGuitarInstruments.getById("piano").actionAnim, "Craft", "piano pose mapped")
 
 localPlayer.busy = true
 PlayableGuitar.playNote(localPlayer, 23)
@@ -194,8 +248,6 @@ PlayableGuitar.playNote(localPlayer, 12)
 assertEqual(#worldSounds, 1, "single-player performance attracts zombies")
 
 -- Server validation and replication.
-local now = 1000
-function getTimestampMs() return now end
 local listener = {
     getOnlineID = function() return 2 end,
     DistTo = function() return 4 end,
@@ -253,6 +305,7 @@ assertEqual(playedSounds[#playedSounds].sound, "PlayableGuitar_Trumpet_Note_C4",
 trumpetAction:start()
 assertEqual(trumpetAction.primaryModel, trumpet, "one-handed instrument model preserved")
 assertEqual(trumpetAction.secondaryModel, nil, "one-handed instrument does not duplicate hand model")
+assertEqual(trumpetAction.animation, "BlowGlass", "brass uses closest blowing pose")
 
 now = 1400
 PlayableGuitarServer.onClientCommand("PlayableGuitar", "playPerformance", localPlayer, {
@@ -286,7 +339,7 @@ local pianoAction = PlayableGuitar.playChord(localPlayer, 0, 1)
 assertEqual(clientCommands[#clientCommands].args.instrument, "piano", "piano identity sent")
 assertEqual(clientCommands[#clientCommands].args.x, 11, "piano sound originates at furniture square")
 pianoAction:start()
-assertEqual(pianoAction.animation, "Loot", "piano performance has visible action")
+assertEqual(pianoAction.animation, "Craft", "piano uses two-hand work pose")
 
 now = 1500
 PlayableGuitarServer.onClientCommand("PlayableGuitar", "playPerformance", localPlayer, {

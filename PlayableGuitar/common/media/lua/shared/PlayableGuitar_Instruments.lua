@@ -4,50 +4,62 @@ PlayableGuitarInstruments.Definitions = {
     {
         id = "acoustic_guitar", fullTypes = { "Base.GuitarAcoustic" },
         voice = "Guitar", polyphonic = true, baseOctave = 3, twoHanded = true,
+        actionAnim = "PlayGuitar", playModel = "PlayableGuitar_Acoustic_Play",
     },
     {
         id = "electric_guitar", fullTypes = { "Base.GuitarElectric" },
         voice = "ElectricGuitar", polyphonic = true, baseOctave = 3, twoHanded = true,
+        actionAnim = "PlayGuitar",
     },
     {
         id = "electric_bass", fullTypes = { "Base.GuitarElectricBass" },
         voice = "Bass", polyphonic = false, baseOctave = 2, twoHanded = true,
+        actionAnim = "PlayGuitar",
     },
     {
         id = "banjo", fullTypes = { "Base.Banjo" },
         voice = "Banjo", polyphonic = true, baseOctave = 3, twoHanded = true,
+        actionAnim = "PlayGuitar",
     },
     {
         id = "keytar", fullTypes = { "Base.Keytar" },
         voice = "Keytar", polyphonic = true, baseOctave = 3, twoHanded = true,
+        actionAnim = "PlayGuitar",
     },
     {
         id = "violin", fullTypes = { "Base.Violin" },
         voice = "Violin", polyphonic = false, baseOctave = 3, twoHanded = false,
+        actionAnim = "CraftWeapon1H",
     },
     {
         id = "flute", fullTypes = { "Base.Flute" },
         voice = "Flute", polyphonic = false, baseOctave = 4, twoHanded = false,
+        actionAnim = "BlowGlass",
     },
     {
         id = "saxophone", fullTypes = { "Base.Saxophone" },
         voice = "Saxophone", polyphonic = false, baseOctave = 3, twoHanded = false,
+        actionAnim = "BlowGlass",
     },
     {
         id = "trumpet", fullTypes = { "Base.Trumpet" },
         voice = "Trumpet", polyphonic = false, baseOctave = 3, twoHanded = false,
+        actionAnim = "BlowGlass",
     },
     {
         id = "harmonica", fullTypes = { "Base.Harmonica" },
         voice = "Harmonica", polyphonic = false, baseOctave = 4, twoHanded = false,
+        actionAnim = "BlowGlass",
     },
     {
         id = "whistle", fullTypes = { "Base.Whistle", "Base.Whistle_Bone" },
         voice = "Whistle", polyphonic = false, baseOctave = 5, twoHanded = false,
+        actionAnim = "BlowGlass",
     },
     {
         id = "piano", fullTypes = {}, voice = "Piano",
         polyphonic = true, baseOctave = 3, twoHanded = false, worldObject = true,
+        actionAnim = "Craft",
     },
 }
 
@@ -95,6 +107,8 @@ local function isPianoObject(object)
     local groupName = properties:has("GroupName") and properties:get("GroupName") or nil
     return customName == "Piano" or customName == "Grand Piano" or groupName == "Piano"
 end
+
+PlayableGuitarInstruments.isPianoObject = isPianoObject
 
 function PlayableGuitarInstruments.findNearbyPiano(character, radius)
     local center = character and character:getCurrentSquare()

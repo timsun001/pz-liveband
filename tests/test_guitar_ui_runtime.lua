@@ -7,13 +7,16 @@ end
 function require() return true end
 
 Keyboard = {
-    KEY_ESCAPE = 1,
+    KEY_NONE = 0, KEY_ESCAPE = 1, KEY_K = 14,
     KEY_1 = 2, KEY_2 = 3, KEY_3 = 4, KEY_4 = 5,
     KEY_5 = 6, KEY_6 = 7, KEY_7 = 8, KEY_8 = 9,
     KEY_9 = 10, KEY_0 = 11, KEY_MINUS = 12, KEY_EQUALS = 13,
 }
 function getCore()
-    return { isKey = function(_, name, key) return name == "Interact" and key == 18 end }
+    return {
+        isKey = function(_, name, key) return name == "Play Instrument" and key == Keyboard.KEY_K end,
+        getKey = function(_, name) return name == "Play Instrument" and Keyboard.KEY_K or 0 end,
+    }
 end
 function getText(key) return key end
 
@@ -53,6 +56,8 @@ PlayableGuitar = {
     getHeldInstrument = function()
         return PlayableGuitar.testInstrument, PlayableGuitar.testDefinition
     end,
+    isOpenKey = function(key) return getCore():isKey("Play Instrument", key) end,
+    getShortcutName = function() return "K" end,
 }
 
 dofile("PlayableGuitar/common/media/lua/client/ISUI/ISGuitarUI.lua")
@@ -102,6 +107,7 @@ assertEqual(ui.chordButtons[1].title, "I  G", "G tonic label")
 assertEqual(ui.chordButtons[5].title, "V  D", "G dominant label")
 assertEqual(ui:isKeyConsumed(Keyboard.KEY_7), true, "seventh chord key consumed")
 assertEqual(ui:isKeyConsumed(Keyboard.KEY_8), false, "eighth key unused in chord mode")
+assertEqual(ui:isKeyConsumed(Keyboard.KEY_K), true, "instrument shortcut is consumed by open UI")
 
 ui:onKeyPress(Keyboard.KEY_5)
 assertEqual(playedChord.keyIndex, 7, "keyboard chord retains selected key")
@@ -150,7 +156,7 @@ bassUI:refreshNoteButtons()
 assertEqual(bassUI.noteButtons[1].title, "C5", "whistle begins at C5")
 
 PlayableGuitar.activeUI = ui
-ui:close()
+ui:onKeyPress(Keyboard.KEY_K)
 assertEqual(PlayableGuitar.activeUI, nil, "closing clears active UI")
 assertEqual(ui.removed, true, "closing removes panel")
 

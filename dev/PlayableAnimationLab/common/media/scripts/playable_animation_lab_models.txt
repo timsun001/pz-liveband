@@ -1,0 +1,93 @@
+module Base
+{
+    model PG_Lab_Guitar_R0
+    {
+        mesh = weapons/2handed/Guitar_Acoustic,
+        attachment Bip01_Prop1 { offset = -0.0269 -0.0002 -0.0002, rotate = 180.0 -88.6887 180.0, }
+        attachment Bip01_Prop2 { offset = -0.0269 -0.0002 -0.0002, rotate = 180.0 -88.6887 180.0, }
+    }
+    model PG_Lab_Guitar_R1
+    {
+        mesh = weapons/2handed/Guitar_Acoustic,
+        attachment Bip01_Prop1 { offset = -0.0269 -0.0002 -0.0002, rotate = 0.0 -88.6887 0.0, }
+        attachment Bip01_Prop2 { offset = -0.0269 -0.0002 -0.0002, rotate = 0.0 -88.6887 0.0, }
+    }
+    model PG_Lab_Guitar_R2
+    {
+        mesh = weapons/2handed/Guitar_Acoustic,
+        attachment Bip01_Prop1 { offset = -0.0269 -0.0002 -0.0002, rotate = 180.0 88.6887 180.0, }
+        attachment Bip01_Prop2 { offset = -0.0269 -0.0002 -0.0002, rotate = 180.0 88.6887 180.0, }
+    }
+    model PG_Lab_Guitar_R3
+    {
+        mesh = weapons/2handed/Guitar_Acoustic,
+        attachment Bip01_Prop1 { offset = -0.0269 -0.0002 -0.0002, rotate = 0.0 88.6887 0.0, }
+        attachment Bip01_Prop2 { offset = -0.0269 -0.0002 -0.0002, rotate = 0.0 88.6887 0.0, }
+    }
+    model PG_Lab_Guitar_R4
+    {
+        mesh = weapons/2handed/Guitar_Acoustic,
+        attachment Bip01_Prop1 { offset = -0.0269 -0.0002 -0.0002, rotate = 0.0 -88.6887 180.0, }
+        attachment Bip01_Prop2 { offset = -0.0269 -0.0002 -0.0002, rotate = 0.0 -88.6887 180.0, }
+    }
+    model PG_Lab_Guitar_R5
+    {
+        mesh = weapons/2handed/Guitar_Acoustic,
+        attachment Bip01_Prop1 { offset = -0.0269 -0.0002 -0.0002, rotate = 180.0 -88.6887 0.0, }
+        attachment Bip01_Prop2 { offset = -0.0269 -0.0002 -0.0002, rotate = 180.0 -88.6887 0.0, }
+    }
+    model PG_Lab_Guitar_Tilt_N60
+    {
+        mesh = weapons/2handed/Guitar_Acoustic,
+        attachment Bip01_Prop2 { offset = -0.0269 -0.0002 -0.0002, rotate = 180.0 -60.0 180.0, }
+    }
+    model PG_Lab_Guitar_Tilt_N40
+    {
+        mesh = weapons/2handed/Guitar_Acoustic,
+        attachment Bip01_Prop2 { offset = -0.0269 -0.0002 -0.0002, rotate = 180.0 -40.0 180.0, }
+    }
+    model PG_Lab_Guitar_Tilt_N20
+    {
+        mesh = weapons/2handed/Guitar_Acoustic,
+        attachment Bip01_Prop2 { offset = -0.0269 -0.0002 -0.0002, rotate = 180.0 -20.0 180.0, }
+    }
+    model PG_Lab_Guitar_Tilt_0
+    {
+        mesh = weapons/2handed/Guitar_Acoustic,
+        attachment Bip01_Prop2 { offset = -0.0269 -0.0002 -0.0002, rotate = 180.0 0.0 180.0, }
+    }
+    model PG_Lab_Guitar_Tilt_P20
+    {
+        mesh = weapons/2handed/Guitar_Acoustic,
+        attachment Bip01_Prop2 { offset = -0.0269 -0.0002 -0.0002, rotate = 180.0 20.0 180.0, }
+    }
+    model PG_Lab_Guitar_Tilt_P40
+    {
+        mesh = weapons/2handed/Guitar_Acoustic,
+        attachment Bip01_Prop2 { offset = -0.0269 -0.0002 -0.0002, rotate = 180.0 40.0 180.0, }
+    }
+    model PG_Lab_Guitar_Tilt_P60
+    {
+        mesh = weapons/2handed/Guitar_Acoustic,
+        attachment Bip01_Prop2 { offset = -0.0269 -0.0002 -0.0002, rotate = 180.0 60.0 180.0, }
+    }
+
+    // Diagnostic markers deliberately live only in the animation lab.  They
+    // reveal the actual left/right hand endpoints in the same PZ renderer,
+    // avoiding false conclusions from limb occlusion.
+    model PG_Lab_LeftHandMarker
+    {
+        mesh = WorldItems/TennisBall,
+        texture = WorldItems/TennisBall,
+        scale = 0.24,
+        attachment Bip01_L_Hand { offset = 0.0 0.0 0.0, rotate = 0.0 0.0 0.0, }
+    }
+
+    model PG_Lab_RightHandMarker
+    {
+        mesh = WorldItems/PoolBall,
+        texture = WorldItems/Poolball,
+        scale = 0.24,
+        attachment Bip01_R_Hand { offset = 0.0 0.0 0.0, rotate = 0.0 0.0 0.0, }
+    }
+}

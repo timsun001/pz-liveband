@@ -1,0 +1,7 @@
+name=Playable Instruments - Animation Lab
+id=PlayableAnimationLab
+author=Playable Guitar contributors
+modversion=0.1.0
+description=Development-only in-game animation and prop-orientation test harness.
+require=PlayableGuitar
+versionMin=42.20.0

@@ -1,0 +1,17 @@
+module Base
+{
+    model PlayableGuitar_Acoustic_Play
+    {
+        mesh = weapons/2handed/Guitar_Acoustic,
+        attachment Bip01_Prop1
+        {
+            offset = -0.0269 -0.0002 -0.0002,
+            rotate = 180.0 60.0 180.0,
+        }
+        attachment Bip01_Prop2
+        {
+            offset = -0.0269 -0.0002 -0.0002,
+            rotate = 180.0 60.0 180.0,
+        }
+    }
+}

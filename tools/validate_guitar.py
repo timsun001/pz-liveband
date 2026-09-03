@@ -64,6 +64,7 @@ def main() -> int:
         MOD / "mod.info",
         MOD / "media/scripts/playable_guitar_sounds.txt",
         MOD / "media/scripts/playable_instrument_sounds.txt",
+        MOD / "media/scripts/playable_guitar_models.txt",
         MOD / "media/lua/shared/PlayableGuitar_Instruments.lua",
         MOD / "media/lua/shared/PlayableGuitar_Theory.lua",
         MOD / "media/lua/shared/TimedActions/ISPlayGuitarAction.lua",
@@ -94,7 +95,7 @@ def main() -> int:
             fail(f"missing compatibility directory: {path}")
 
     info = (MOD / "mod.info").read_text(encoding="utf-8")
-    for field in ("id=PlayableGuitar", "modversion=1.1.0", "versionMin=42.20.0"):
+    for field in ("id=PlayableGuitar", "modversion=1.2.0", "versionMin=42.20.0"):
         if field not in info:
             fail(f"mod.info is missing {field!r}")
 
@@ -120,6 +121,9 @@ def main() -> int:
         "Base.Banjo", "Base.Keytar", "Base.Violin", "Base.Flute", "Base.Saxophone",
         "Base.Trumpet", "Base.Harmonica", "Base.Whistle", "Base.Whistle_Bone",
         "polyphonic = false", "worldObject = true", "findNearbyPiano", "supportsPerformance",
+        'actionAnim = "PlayGuitar"', 'playModel = "PlayableGuitar_Acoustic_Play"',
+        'actionAnim = "CraftWeapon1H"',
+        'actionAnim = "BlowGlass"', 'actionAnim = "Craft"',
     ):
         if token not in registry:
             fail(f"instrument registry is missing {token!r}")
@@ -127,7 +131,11 @@ def main() -> int:
     client = (MOD / "media/lua/client/PlayableGuitar_Client.lua").read_text(encoding="utf-8")
     for token in (
         'Events.OnGameStart.Add(PlayableGuitar.onGameStart)',
-        'Events.OnContextKey.Add(PlayableGuitar.onContextKey)',
+        'Events.OnKeyStartPressed.Add(PlayableGuitar.onKeyStartPressed)',
+        'Events.OnFillInventoryObjectContextMenu.Add(PlayableGuitar.onFillInventoryContextMenu)',
+        'Events.OnFillWorldObjectContextMenu.Add(PlayableGuitar.onFillWorldContextMenu)',
+        'value = PlayableGuitar.KEY_BINDING',
+        'key = Keyboard.KEY_K',
         'ISGuitarUI.open(player, instrument, definition, square)',
         'sendClientCommand(player, "PlayableGuitar", "playPerformance"',
     ):
@@ -135,9 +143,37 @@ def main() -> int:
             fail(f"guitar client is missing {token!r}")
 
     action = (MOD / "media/lua/shared/TimedActions/ISPlayGuitarAction.lua").read_text(encoding="utf-8")
-    for token in ('setActionAnim("Loot")', "setOverrideHandModels(instrument, instrument"):
+    for token in (
+        'definition.actionAnim or "Craft"',
+        "setOverrideHandModelsString(nil, definition.playModel, true)",
+        "setOverrideHandModels(instrument, instrument",
+    ):
         if token not in action:
             fail(f"visible guitar action is missing {token!r}")
+
+    model_text = (MOD / "media/scripts/playable_guitar_models.txt").read_text(encoding="utf-8")
+    for token in (
+        "model PlayableGuitar_Acoustic_Play",
+        "mesh = weapons/2handed/Guitar_Acoustic",
+        "attachment Bip01_Prop2",
+        "rotate = 180.0 60.0 180.0",
+    ):
+        if token not in model_text:
+            fail(f"release guitar model is missing {token!r}")
+
+    anim_node = MOD / "media/AnimSets/player/actions/PlayGuitar.xml"
+    animation = MOD / "media/anims_X/Bob/PlayableGuitar_PlayGuitar.x"
+    if not anim_node.is_file() or not animation.is_file():
+        fail("custom PlayGuitar animation assets are missing")
+    node_text = anim_node.read_text(encoding="utf-8")
+    animation_text = animation.read_text(encoding="utf-8", errors="replace")
+    for token in ("<m_Name>PlayGuitar</m_Name>",
+                  "<m_AnimName>PlayableGuitar_PlayGuitar</m_AnimName>",
+                  "<m_Looped>true</m_Looped>"):
+        if token not in node_text:
+            fail(f"PlayGuitar AnimNode is missing {token!r}")
+    if "AnimationSet PlayableGuitar_PlayGuitar" not in animation_text:
+        fail("custom guitar .x file has the wrong AnimationSet name")
 
     ui = (MOD / "media/lua/client/ISUI/ISGuitarUI.lua").read_text(encoding="utf-8")
     for token in (

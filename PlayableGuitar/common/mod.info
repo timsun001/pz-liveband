@@ -1,6 +1,6 @@
 name=Playable Instruments
 id=PlayableGuitar
 author=Playable Guitar contributors
-modversion=1.1.0
+modversion=1.2.0
 description=Play chords or chromatic single notes on vanilla string, keyboard, brass, and woodwind instruments.
 versionMin=42.20.0
